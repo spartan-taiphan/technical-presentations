@@ -431,6 +431,12 @@ html, body, .reveal-viewport { background: var(--bg); }
 .dg .wire-ok { stroke: var(--c-ok); }
 .dg .wire-err { stroke: var(--c-error); stroke-dasharray: 6 7; }
 .dg .wire-soft { stroke-dasharray: 2 7; }
+/* UML arrows: "implements" is a dashed line ending in a hollow triangle at the protocol;
+   "imports / creates" ends in an open arrowhead. Put the heads in <marker>s inside the SVG. */
+.dg .wire-impl { stroke: var(--c-wait); stroke-dasharray: 8 6; }
+.dg .uml-tri { fill: var(--bg); stroke: var(--c-wait); stroke-width: 2; stroke-linejoin: round; }
+.dg .uml-head { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dg .uml-head.is-ok { stroke: var(--c-ok); }
 .dg .rail { fill: none; stroke: none; }
 .dg .pkt { fill: var(--c-request); stroke: var(--bg); stroke-width: 2; }
 .dg .pkt-ok { fill: var(--c-ok); }

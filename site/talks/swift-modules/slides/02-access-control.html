@@ -79,14 +79,14 @@ struct User {
     private var password = "123456"
 
     func login() {
-        print(password)        // OK
+        print(password)      // ✅ OK: inside User
     }
 }
 
 let user = User()
-// print(user.password)    // error
+// print(user.password)  // ❌ error: private
 </code></pre>
-        <p class="caption"><b style="color: var(--c-db)">Only the type</b>, and its extensions in this file. Use it to hide how something works.</p>
+        <p class="caption"><b style="color: var(--c-db)">Only the type</b>, and its extensions in this file. Outside access <b style="color: var(--c-error)">fails to compile</b>.</p>
       </div>
       <div class="col">
         <p class="code-title">fileprivate</p>
@@ -98,11 +98,11 @@ struct User {
 
 struct UserManager {
     func printUser() {
-        print(User().name)     // OK: same file
+        print(User().name)     // ✅ OK: same file
     }
 }
 </code></pre>
-        <p class="caption"><b style="color: var(--c-db)">Same file, any type.</b> Move <code>UserManager</code> to another file and it stops compiling.</p>
+        <p class="caption"><b style="color: var(--c-db)">Same file, any type.</b> Move <code>UserManager</code> to another file and it <b style="color: var(--c-error)">stops compiling</b>.</p>
       </div>
     </div>
   </div>
@@ -125,40 +125,32 @@ struct UserManager {
 <section class="l-code is-dense" data-section="Part 2 · Access control">
   <header class="s-head">
     <p class="eyebrow">internal · package</p>
-    <h2>internal stops at the module. package stops at the package.</h2>
+    <h2><span style="color: var(--c-wait)">internal</span>: same module only. <span style="color: var(--c-app)">package</span>: sibling modules too.</h2>
   </header>
   <div class="s-body">
     <div class="cols is-top">
       <div class="col">
-        <p class="code-title">module MapFeature</p>
+        <p class="code-title">module MapFeature (in WanderfitKit)</p>
 <pre><code class="swift" data-trim>
-struct MapViewModel {         // internal struct
-    func loadRoutes() { }     // internal func
+struct MapViewModel {    // internal by default
+    func loadRoutes() { }
 }
 
-package enum MapOutput {
+package enum MapOutput { // shared in package
     case openPaywall
     case showWalk(String)
 }
 </code></pre>
-<pre><code class="plaintext" data-trim>
-WanderfitKit           one package
-├── MapFeature
-├── PaywallFeature
-└── AppMain            sees MapOutput,
-                       not MapViewModel
-</code></pre>
+        <p class="caption"><b style="color: var(--c-wait)">internal</b> is the default. <b style="color: var(--c-app)">package</b> opens it to sibling modules in <code>WanderfitKit</code>.</p>
       </div>
       <div class="col">
-        <ul class="points is-sub">
-          <li><b style="color: var(--c-wait)"><code>internal</code></b>: other files of <code>MapFeature</code> use <code>MapViewModel</code>. <code>AppMain</code> can't.</li>
-          <li><b style="color: var(--c-app)"><code>package</code></b>: <code>AppMain</code> can switch over <code>MapOutput</code>, though it is another module.</li>
-          <li><b style="color: var(--c-ok)"><code>public</code></b>: needed only when a module outside <code>WanderfitKit</code> (like the App target) must see it.</li>
-        </ul>
-        <div class="callout">
-          <svg class="icon"><use href="#i-info"/></svg>
-          <span><code>package</code> came with Swift 5.9. It keeps glue between your own modules out of the public API.</span>
-        </div>
+        <p class="code-title">module AppMain (in WanderfitKit)</p>
+<pre><code class="swift" data-trim>
+import MapFeature
+
+let out: MapOutput = .openPaywall  // ✅ OK
+// let vm = MapViewModel()         // ❌ internal
+</code></pre>
       </div>
     </div>
   </div>
@@ -180,60 +172,55 @@ WanderfitKit           one package
 <section class="l-code is-dense" data-section="Part 2 · Access control">
   <header class="s-head">
     <p class="eyebrow">public</p>
-    <h2>public opens the type, not its members and not its init.</h2>
+    <h2><span style="color: var(--c-ok)">public</span> opens the type, <span style="color: var(--c-error)">not</span> its members or init.</h2>
   </header>
   <div class="s-body">
     <div class="cols is-top">
       <div class="col">
-        <p class="code-title">module AppCore</p>
-<pre><code class="swift" data-trim>
-public struct JournalPage {
-    public let id: String
-    public let title: String
-
-    public init(id: String, title: String) {
-        self.id = id
-        self.title = title
-    }
-}
-</code></pre>
-        <p class="code-title">another module</p>
-<pre><code class="swift" data-trim>
-import AppCore
-
-let page = JournalPage(id: "001", title: "My Journal")
-</code></pre>
-      </div>
-      <div class="col">
         <p class="col-title is-bad"><svg class="icon"><use href="#i-x"/></svg>The trap</p>
 <pre><code class="swift" data-trim>
-public struct User {
-    var name: String      // still internal
+// module AppCore
+public struct WalkSummary {
+    let meters: Double      // still internal
 }
 
-// in another module:
-// User(name: "Tai")  // error: init is internal
+// module MapFeature
+import AppCore
+// WalkSummary(meters: 500)
+// ❌ error: init is internal
 </code></pre>
-        <ul class="points is-sub">
-          <li>Every member needs its own <b style="color: var(--c-ok)"><code>public</code></b></li>
-          <li>The memberwise init is <b style="color: var(--c-wait)"><code>internal</code></b>: write a <b style="color: var(--c-ok)"><code>public init</code></b></li>
-        </ul>
+        <p class="caption"><b style="color: var(--c-error)"><code>public</code> doesn't cascade:</b> members and the default <code>init</code> stay <b style="color: var(--c-wait)"><code>internal</code></b>.</p>
+      </div>
+      <div class="col">
+        <p class="col-title is-good"><svg class="icon"><use href="#i-check"/></svg>The fix</p>
+<pre><code class="swift" data-trim>
+// module AppCore
+public struct WalkSummary {
+    public let meters: Double
+    public init(meters: Double) {
+        self.meters = meters
+    }
+}
+
+// module MapFeature
+import AppCore
+let walk = WalkSummary(meters: 500)  // ✅ OK
+</code></pre>
+        <p class="caption"><b style="color: var(--c-ok)">Be explicit:</b> mark every exposed member <b style="color: var(--c-ok)"><code>public</code></b> and write a <b style="color: var(--c-ok)"><code>public init</code></b>.</p>
       </div>
     </div>
   </div>
   <aside class="notes">
     <h4>Dàn ý</h4>
     <ul>
-      <li>⏱ 2 phút</li>
-      <li>Trái: <code>JournalPage</code> public đầy đủ: type, property, init → module khác tạo được</li>
-      <li>Phải: <code>User</code> public nhưng <code>name</code> vẫn internal</li>
-      <li>Swift không tự tạo <code>public init</code> cho struct; memberwise init luôn là internal</li>
-      <li>Lỗi hay gặp nhất khi mới tách module</li>
+      <li>⏱ 1 phút</li>
+      <li>Lỗi hay gặp nhất khi mới tách module: viết <code>public struct WalkSummary</code> nhưng bên trong vẫn là <code>internal</code></li>
+      <li>Swift không tự tạo <code>public init</code> cho struct; memberwise init mặc định luôn là <code>internal</code></li>
+      <li>Cách sửa: gắn <code>public</code> cho từng property/method cần mở và tự viết <code>public init</code></li>
     </ul>
     <h4>Full note</h4>
-    <p>Bên trái: <code>JournalPage</code> trong <code>AppCore</code>. Type là <code>public</code>, từng property là <code>public</code>, và có <code>public init</code>. Nhờ vậy module khác chỉ cần <code>import AppCore</code> là tạo được <code>JournalPage</code>.</p>
-    <p>Bên phải là cái bẫy. <code>public struct User</code> với <code>var name</code> không ghi gì. <code>User</code> là public, nhưng <code>name</code> vẫn là <code>internal</code>: <code>public</code> ở type không lan xuống các thành viên.</p>
-    <p>Và quan trọng hơn: Swift không tự tạo public initializer cho struct. Memberwise init mà compiler sinh ra luôn là <code>internal</code>. Nên từ module khác gọi <code>User(name:)</code> là lỗi. Muốn khởi tạo từ module khác thì phải tự viết <code>public init</code>. Đây gần như là lỗi đầu tiên ai cũng gặp khi mới tách code ra module.</p>
+    <p>Đây là cái bẫy gần như ai mới tách module cũng gặp. Bên trái: bạn viết <code>public struct WalkSummary</code>, nhưng <code>meters</code> không ghi gì nên vẫn là <code>internal</code>, và quan trọng nhất là Swift không tự tạo <code>public init</code> cho struct — memberwise init mặc định luôn là <code>internal</code>. Sang <code>MapFeature</code> gọi <code>WalkSummary(meters: 500)</code> là lỗi compile ngay.</p>
+    <p>Bên phải là cách sửa: gắn <code>public</code> rõ ràng cho property và tự viết <code>public init</code>.</p>
   </aside>
 </section>
 
@@ -241,54 +228,51 @@ public struct User {
 <section class="l-code is-dense" data-section="Part 2 · Access control">
   <header class="s-head">
     <p class="eyebrow">open</p>
-    <h2>public lets others use a class. open lets them subclass it.</h2>
+    <h2><span style="color: var(--c-wait)">public</span>: use only. <span style="color: var(--c-ok)">open</span>: subclass &amp; override.</h2>
   </header>
   <div class="s-body">
     <div class="cols is-top">
       <div class="col">
-        <p class="code-title">module ModuleA</p>
+        <p class="code-title">module AppDesign</p>
 <pre><code class="swift" data-trim>
-open class BaseViewController {
+public class ThemeManager {
     public init() {}
+}
 
-    open func setupUI() {
-        print("Base UI")
-    }
+open class BaseCard {
+    public init() {}
+    open func style() { }
 }
 </code></pre>
+        <p class="caption"><b style="color: var(--c-ok)"><code>open</code></b> only applies to <b>classes</b> (<code>struct</code> / <code>enum</code> stop at <b style="color: var(--c-wait)"><code>public</code></b>).</p>
       </div>
       <div class="col">
-        <p class="code-title">module ModuleB</p>
+        <p class="code-title">module MapFeature</p>
 <pre><code class="swift" data-trim>
-import ModuleA
+import AppDesign
 
-class ProfileViewController: BaseViewController {
-    override func setupUI() {
-        print("Profile UI")
-    }
+let theme = ThemeManager()        // ✅ public
+// class My: ThemeManager {}      // ❌ not open
+
+class WalkCard: BaseCard {        // ✅ open
+    override func style() { }     // ✅ override
 }
 </code></pre>
+        <p class="caption">A <b style="color: var(--c-wait)"><code>public</code></b> method can only be called; an <b style="color: var(--c-ok)"><code>open</code></b> one can be overridden.</p>
       </div>
     </div>
-    <ul class="points is-sub">
-      <li>If <code>BaseViewController</code> were only <b style="color: var(--c-wait)"><code>public</code></b>, ModuleB could use it but <b style="color: var(--c-error)">not subclass it</b></li>
-      <li>Same for members: a <b style="color: var(--c-wait)"><code>public</code></b> method can be called, an <b style="color: var(--c-ok)"><code>open</code></b> one can be overridden</li>
-      <li><b style="color: var(--c-ok)"><code>open</code></b> is for classes and their overridable members. Structs and enums stop at <code>public</code></li>
-    </ul>
   </div>
   <aside class="notes">
     <h4>Dàn ý</h4>
     <ul>
-      <li>⏱ 1,5 phút</li>
-      <li><code>open</code> dành cho class và thành viên có thể override</li>
-      <li>ModuleB kế thừa <code>BaseViewController</code> và override <code>setupUI</code></li>
-      <li>Nếu chỉ <code>public</code>: dùng được, không kế thừa được</li>
-      <li>Ít dùng trong code app; hay gặp ở framework</li>
+      <li>⏱ 1 phút</li>
+      <li>So sánh trực tiếp <code>public</code> vs <code>open</code> giữa <code>AppDesign</code> và <code>MapFeature</code></li>
+      <li><code>ThemeManager</code> (<code>public</code>): dùng được, <b>không</b> kế thừa được</li>
+      <li><code>BaseCard</code> (<code>open</code>): kế thừa và <code>override</code> được từ module khác</li>
+      <li><code>open</code> chỉ áp dụng cho <code>class</code>; <code>struct</code> và <code>enum</code> dừng ở <code>public</code></li>
     </ul>
     <h4>Full note</h4>
-    <p>Mức rộng nhất là <code>open</code>, dành cho class và những thành viên có thể override.</p>
-    <p>Module A khai báo <code>open class BaseViewController</code> với <code>open func setupUI</code>. Module B import Module A, tạo <code>ProfileViewController</code> kế thừa nó và override <code>setupUI</code>. Hợp lệ.</p>
-    <p>Nếu <code>BaseViewController</code> chỉ là <code>public</code>, module B vẫn tạo và dùng được nó, nhưng không kế thừa được. Tương tự với method: <code>public</code> nghĩa là gọi được, <code>open</code> mới cho override từ module khác.</p>
-    <p><code>open</code> chỉ áp dụng cho class. Struct và enum không kế thừa được nên dừng ở <code>public</code>. Trong code app theo kiểu SwiftUI hiện nay thì rất ít khi cần <code>open</code>; nó hay xuất hiện ở các framework muốn cho người dùng mở rộng.</p>
+    <p>Mức rộng nhất là <code>open</code>. Nhìn hai ví dụ cạnh nhau: ở <code>AppDesign</code>, <code>ThemeManager</code> là <code>public</code> nên sang <code>MapFeature</code> vẫn tạo và dùng được, nhưng kế thừa nó là lỗi. Còn <code>BaseCard</code> và hàm <code>style()</code> đánh dấu <code>open</code> nên sang <code>MapFeature</code> kế thừa và override thoải mái.</p>
+    <p>Lưu ý: <code>open</code> chỉ dùng cho <code>class</code>, còn <code>struct</code> và <code>enum</code> không kế thừa được nên dừng ở <code>public</code>. Trong app SwiftUI hiện đại ít khi dùng <code>open</code>, chủ yếu gặp ở các framework UIKit muốn cho bên ngoài mở rộng.</p>
   </aside>
 </section>

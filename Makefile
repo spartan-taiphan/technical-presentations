@@ -3,9 +3,9 @@ PORT := 8011
 
 .PHONY: serve check deploy
 
-# open http://localhost:$(PORT) after this
+# open http://localhost:$(PORT) after this; caching is off, so every reload shows your latest edit
 serve:
-	python3 -m http.server $(PORT) --directory site
+	python3 tools/serve.py $(PORT)
 
 check:
 	python3 tools/check_slides.py

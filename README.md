@@ -32,10 +32,12 @@ technical_presentation/
 Serve `site/` over HTTP. The slide files are loaded with `fetch`, so opening `index.html` from disk does not work.
 
 ```bash
-python3 -m http.server 8011 --directory site
+make serve
 ```
 
-Then open <http://localhost:8011> and pick a talk.
+Then open <http://localhost:8011> and pick a talk. `make serve` runs `tools/serve.py`, which turns browser caching off, so every reload shows your latest edit. With plain `python3 -m http.server` the browser can keep an old `deck.css` and an edit seems to do nothing.
+
+When you change `engine/`, also bump the `?v=` on the `deck.css` and `deck.js` links in each talk's `index.html`, so the deployed site drops its cached copy.
 
 | Key | Action |
 |---|---|

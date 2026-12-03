@@ -43,9 +43,12 @@ let package = Package(
     name: "WanderfitKit",
     platforms: [.iOS(.v18)],
     products: [
-        .library(name: "AppCore", targets: ["AppCore"]),
-        .library(name: "AppDesign", targets: ["AppDesign"]),
-        .library(name: "MapFeature", targets: ["MapFeature"]),
+        .library(name: "AppCore",
+                 targets: ["AppCore"]),
+        .library(name: "AppDesign",
+                 targets: ["AppDesign"]),
+        .library(name: "MapFeature",
+                 targets: ["MapFeature"]),
     ],
 </code></pre>
       </div>
@@ -93,23 +96,23 @@ let package = Package(
       <div class="col">
 <pre><code class="swift" data-trim>
     dependencies: [
-        .package(url: "https://github.com/compilet-dev/library-swift.git",
+        .package(url: "https://…/library-swift",
                  exact: "0.9.1")
     ],
     targets: [
         .target(name: "AppCore",
-                dependencies: [.product(name: "SXFoundation",
-                                        package: "library-swift")],
+                dependencies: [.product(
+                    name: "SXFoundation",
+                    package: "library-swift")],
                 path: "Sources/Core/AppCore"),
         .target(name: "AppDesign",
-                path: "Sources/Core/AppDesign",
-                resources: [.process("Theme/Tokens.xcassets")]),
+                resources: [
+                    .process("Tokens.xcassets")]),
         .target(name: "MapFeature",
-                dependencies: ["AppCore", "AppDesign"],
+                dependencies: ["AppCore"],
                 path: "Sources/Features/Map"),
         .testTarget(name: "MapFeatureTests",
-                    dependencies: ["MapFeature", "AppTesting"],
-                    path: "Tests/Features/Map")
+                    dependencies: ["MapFeature"])
     ]
 )
 </code></pre>

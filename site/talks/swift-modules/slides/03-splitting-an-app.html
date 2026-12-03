@@ -1,4 +1,5 @@
-<!-- PART 3: SPLITTING AN iOS APP (3.0 – 3.11) -->
+<!-- PART 3: SPLITTING AN iOS APP (3.0 – 3.13)
+     Rules → four strategies (overview + one diagram each, as Wanderfit does it) → one flow in code → takeaways. -->
 
 <!-- 3.0 part divider -->
 <section class="l-part" data-section="Part 3 · Splitting an iOS app">
@@ -7,20 +8,20 @@
     <h1>Splitting an iOS app into modules</h1>
     <div class="chips">
       <span class="chip">three rules</span>
-      <span class="chip">four strategies</span>
-      <span class="chip">interface vs implementation</span>
-      <span class="chip">the Wanderfit layout</span>
+      <span class="chip">four strategies, one picture each</span>
+      <span class="chip">how Wanderfit does it</span>
+      <span class="chip">one flow end to end</span>
     </div>
   </div>
   <aside class="notes">
     <h4>Dàn ý</h4>
     <ul>
       <li>⏱ 15 giây</li>
-      <li>Phần dài nhất: quy tắc, chiến lược, ví dụ thật</li>
-      <li>Cuối phần là ba câu chốt để nói với team</li>
+      <li>Phần dài nhất: ba quy tắc → bốn chiến lược, mỗi cái một hình từ Wanderfit</li>
+      <li>Cuối phần: một luồng code xuyên các tầng, và ba câu chốt</li>
     </ul>
     <h4>Full note</h4>
-    <p>Phần 3 là phần dài nhất và thực tế nhất: chia một app iOS thành module thế nào. Mình đi qua ba nguyên tắc bắt buộc, bốn chiến lược chia, đào sâu chiến lược tách interface và implementation, rồi đối chiếu với kiến trúc Wanderfit đang chạy. Cuối phần có ba câu chốt.</p>
+    <p>Phần 3 là phần dài nhất và thực tế nhất: chia một app iOS thành module thế nào. Mình đi theo một mạch. Đầu tiên là ba quy tắc bắt buộc, rồi bốn chiến lược chia, mỗi chiến lược một hình lấy từ code Wanderfit. Cuối cùng là một luồng code thật đi xuyên qua các tầng.</p>
   </aside>
 </section>
 
@@ -85,543 +86,740 @@
       <li>Chấm xanh: <code>AppMain</code> → feature → <code>AppCore</code>, luôn đi xuống</li>
       <li>1. DAG: A import B thì B (và những gì B phụ thuộc) không import ngược A</li>
       <li>2. Tầng trên biết tầng dưới: Feature import Core, Core không biết Feature</li>
-      <li>3. Feature ngang hàng không import nhau: Map không import Paywall; đi qua <code>AppMain</code> / Coordinator hoặc Interface</li>
+      <li>3. Feature ngang hàng không import nhau: Map không import Paywall; đi qua <code>AppMain</code> hoặc Interface</li>
       <li>Chấm đỏ: đi ngang (Map → Paywall) và đi ngược lên (Core → Map) đều bị chặn</li>
+      <li>Map cần mở Paywall thì báo lên <code>AppMain</code>; slide chiến lược 2 có hình</li>
     </ul>
     <h4>Full note</h4>
     <p>Trước khi nói chia thế nào, có ba nguyên tắc bắt buộc. Nhìn animation: chấm xanh luôn đi xuống, từ <code>AppMain</code> xuống các feature, từ feature xuống <code>AppCore</code>.</p>
     <p>Một, phụ thuộc một chiều, đồ thị không có vòng, gọi là DAG. Nếu module A import module B, thì B và mọi module B phụ thuộc tuyệt đối không được import ngược lại A. Chấm đỏ phía dưới bên trái là trường hợp <code>AppCore</code> import ngược lên <code>MapFeature</code>: thành vòng tròn, SwiftPM báo cyclic dependency và không build được.</p>
     <p>Hai, tầng trên biết tầng dưới, tầng dưới không biết tầng trên. Feature được import Core, nhưng Core không bao giờ được biết feature tồn tại.</p>
-    <p>Ba, các feature ngang hàng không import trực tiếp nhau. Chấm đỏ ở giữa: <code>MapFeature</code> import <code>PaywallFeature</code> là không được. Nếu cần tương tác, ví dụ từ bản đồ mở màn hình mua gói, thì phải đi qua tầng điều phối ở trên là <code>AppMain</code> hay coordinator, hoặc qua một module interface trung gian. Slide sau sẽ có cả hai cách.</p>
+    <p>Ba, các feature ngang hàng không import trực tiếp nhau. Chấm đỏ ở giữa: <code>MapFeature</code> import <code>PaywallFeature</code> là không được. Nếu Map thật sự cần mở Paywall, nó báo lên tầng trên là <code>AppMain</code>, và <code>AppMain</code> điều hướng. Slide chiến lược 2 sẽ có hình.</p>
   </aside>
 </section>
 
-<!-- 3.2 four strategies -->
-<section class="l-cards" data-section="Part 3 · Splitting an iOS app">
-  <header class="s-head">
-    <p class="eyebrow">four strategies</p>
-    <h2>Four ways to cut. Real apps use all four together.</h2>
-  </header>
-  <div class="s-body">
-    <div class="cards c2">
-      <div class="card">
-        <span class="card-kicker">1 · by layer (horizontal)</span>
-        <h3>Shared, slow-changing parts first</h3>
-        <p><code>DesignSystem</code>, <code>Networking</code>, <code>Storage</code>, <code>Analytics</code>.</p>
-      </div>
-      <div class="card is-lit">
-        <span class="card-kicker">2 · by feature (vertical)</span>
-        <h3>One module per flow</h3>
-        <p><code>AccountFeature</code>, <code>MapFeature</code>, <code>PaywallFeature</code>. Fewer merge conflicts, one feature rebuilt per change, a small preview app per feature.</p>
-      </div>
-      <div class="card">
-        <span class="card-kicker">3 · interface + implementation</span>
-        <h3>A contract others import</h3>
-        <p><code>SXAuth</code> holds protocols; <code>SXAuthLive</code> holds the SDK code. Same for <code>AppCore</code> and <code>AppData</code>.</p>
-      </div>
-      <div class="card">
-        <span class="card-kicker">4 · testing</span>
-        <h3>One home for fakes</h3>
-        <p><code>AppTesting</code>: <code>MockUser</code>, <code>InMemoryRepository</code> for <code>#Preview</code> and every feature's unit tests.</p>
-      </div>
-    </div>
-  </div>
-  <aside class="notes">
-    <h4>Dàn ý</h4>
-    <ul>
-      <li>⏱ 2 phút</li>
-      <li>1. Theo tầng kỹ thuật: tách phần ít đổi, dùng chung nhiều (DesignSystem, Networking, Storage, Analytics)</li>
-      <li>2. Theo tính năng: mỗi luồng nghiệp vụ một module; ba lợi ích cho team</li>
-      <li>3. Tách Interface / Implementation: cho app lớn, 4 slide tiếp theo</li>
-      <li>4. Module Testing / Mocks: không lặp code mock ở từng test target</li>
-      <li>Source iOS template đang áp dụng cả bốn</li>
-    </ul>
-    <h4>Full note</h4>
-    <p>Có bốn chiến lược chia module, và source iOS template của mình đang áp dụng cả bốn cùng lúc.</p>
-    <p>Một, chia theo tầng kỹ thuật, hay chiều ngang. Tách trước những phần ít thay đổi và được dùng chung nhiều: <code>DesignSystem</code> với màu, font, button, component; <code>Networking</code> với HTTP client, interceptor, map lỗi; <code>Storage</code> với Keychain, UserDefaults, SwiftData; <code>Analytics</code> bọc phần tracking.</p>
-    <p>Hai, chia theo tính năng, hay chiều dọc: mỗi luồng nghiệp vụ hay màn hình lớn là một module. Đây là giá trị lớn nhất cho team. Người làm Map và người làm Paywall làm độc lập, ít merge conflict. Sửa <code>MapFeature</code> chỉ build lại <code>MapFeature</code>, không build lại tám feature còn lại. Và có thể tạo một sample app nhỏ chỉ nhúng <code>MapFeature</code> để chạy thử UI trong vài giây thay vì build cả app.</p>
-    <p>Ba, tách interface và implementation, dành cho app lớn. Mình sẽ đi kỹ ở bốn slide tiếp theo.</p>
-    <p>Bốn, tách một module riêng cho testing, ví dụ <code>AppTesting</code>, chứa dữ liệu giả như <code>MockUser</code>, <code>InMemoryRepository</code>, phục vụ cho <code>#Preview</code> của SwiftUI và unit test của mọi feature, để không phải viết lại mock ở từng test target.</p>
-  </aside>
-</section>
-
-<!-- 3.3 interface: the problem -->
-<section class="l-code" data-section="Part 3 · Splitting an iOS app">
-  <header class="s-head">
-    <p class="eyebrow">interface vs implementation · the problem</p>
-    <h2>Map imports Paywall directly. Three problems follow.</h2>
-  </header>
-  <div class="s-body">
-    <div class="cols is-top">
-      <div class="col">
-<pre><code class="swift" data-trim>
-// module MapFeature
-import PaywallFeature       // the problem
-
-struct MapView: View {
-    var body: some View {
-        Button("Go Pro") {
-            open(PaywallView())
-        }
-    }
-}
-</code></pre>
-      </div>
-      <div class="col">
-        <ul class="points is-sub is-bad">
-          <li><b>Slow chain:</b> Paywall is heavy (UI + RevenueCat SDK). One line changed there and Map rebuilds too.</li>
-          <li><b>Cycles:</b> after buying, Paywall wants to open a Map screen. Two modules import each other: won't build.</li>
-          <li><b>Hard to test:</b> Map's unit tests must build Paywall and its SDK.</li>
-        </ul>
-      </div>
-    </div>
-  </div>
-  <aside class="notes">
-    <h4>Dàn ý</h4>
-    <ul>
-      <li>⏱ 45 giây</li>
-      <li>Tình huống: nút "Go Pro" ở <code>MapFeature</code> mở <code>PaywallView</code> của <code>PaywallFeature</code></li>
-      <li>Vấn đề nằm ở dòng <code>import PaywallFeature</code>: build chậm dây chuyền, dễ vòng tròn, khó test</li>
-    </ul>
-    <h4>Full note</h4>
-    <p>Giả sử <code>MapFeature</code> có nút nâng cấp cần mở <code>PaywallView</code> nằm trong <code>PaywallFeature</code>. Nếu viết thẳng <code>import PaywallFeature</code>: sửa một dòng bên Paywall là Map phải build lại; hai bên gọi nhau thì lỗi vòng tròn; test Map lại phải build cả Paywall và SDK thanh toán.</p>
-  </aside>
-</section>
-
-<!-- 3.4 interface: the fix -->
-<section class="l-code is-dense" data-section="Part 3 · Splitting an iOS app">
-  <header class="s-head">
-    <p class="eyebrow">interface vs implementation · the fix</p>
-    <h2>Split Paywall in two: a tiny contract and the real thing.</h2>
-  </header>
-  <div class="s-body">
-    <div class="cols is-wide-right is-top">
-      <div class="col">
-        <p class="code-title">PaywallInterface: 1–2 files</p>
-<pre><code class="swift" data-trim>
-// module PaywallInterface
-import SwiftUI
-
-public protocol PaywallBuilding {
-    func makePaywallView(
-        placement: String
-    ) -> AnyView
-}
-</code></pre>
-        <p class="caption"><b>Protocols only.</b> Almost never edited.</p>
-      </div>
-      <div class="col">
-        <p class="code-title">PaywallFeature: all the UI and logic</p>
-<pre><code class="swift" data-trim>
-// module PaywallFeature
-import SwiftUI
-import PaywallInterface
-
-public struct PaywallBuilder: PaywallBuilding {
-    public init() {}
-
-    public func makePaywallView(
-        placement: String
-    ) -> AnyView {
-        AnyView(PaywallView(placement: placement))
-    }
-}
-</code></pre>
-        <p class="caption"><b><code>PaywallView</code> stays internal.</b> Only the builder is public.</p>
-      </div>
-    </div>
-  </div>
-  <aside class="notes">
-    <h4>Dàn ý</h4>
-    <ul>
-      <li>⏱ 45 giây</li>
-      <li>Tách Paywall thành <code>PaywallInterface</code> (nhẹ, chỉ protocol) và <code>PaywallFeature</code> (UI + logic)</li>
-      <li><code>PaywallView</code> vẫn internal; chỉ <code>PaywallBuilder</code> public</li>
-    </ul>
-    <h4>Full note</h4>
-    <p>Cách giải quyết: tách thành hai module. <code>PaywallInterface</code> cực nhẹ, chỉ chứa protocol. <code>PaywallFeature</code> chứa toàn bộ UI và logic, implement protocol đó. <code>PaywallView</code> vẫn là <code>internal</code> bên trong module.</p>
-  </aside>
-</section>
-
-<!-- 3.5 interface: wiring -->
-<section class="l-code is-dense" data-section="Part 3 · Splitting an iOS app" data-footer="off">
-  <header class="s-head">
-    <p class="eyebrow">interface vs implementation · wiring</p>
-    <h2>Map knows only the protocol. The app target joins the two.</h2>
-  </header>
-  <div class="s-body">
-    <div class="cols is-wide-left is-top">
-      <div class="col">
-        <p class="code-title">MapFeature</p>
-<pre><code class="swift" data-trim>
-// module MapFeature
-import SwiftUI
-import PaywallInterface     // not PaywallFeature
-
-public struct MapView: View {
-    private let paywallBuilder: any PaywallBuilding
-
-    public init(paywallBuilder: any PaywallBuilding) {
-        self.paywallBuilder = paywallBuilder
-    }
-
-    public var body: some View {
-        Button("Go Pro") {
-            let screen = paywallBuilder
-                .makePaywallView(placement: "map")
-            // push screen
-        }
-    }
-}
-</code></pre>
-      </div>
-      <div class="col">
-        <p class="code-title">App target · CompositionRoot</p>
-<pre><code class="swift" data-trim>
-import MapFeature
-import PaywallFeature
-
-let mapView = MapView(
-    paywallBuilder: PaywallBuilder()
-)
-</code></pre>
-        <p class="caption"><b>The only place that imports both.</b></p>
-        <p class="caption"><b>In tests</b>, pass a <code>MockPaywallBuilder</code> instead. <code>PaywallFeature</code> is never built.</p>
-      </div>
-    </div>
-  </div>
-  <aside class="notes">
-    <h4>Dàn ý</h4>
-    <ul>
-      <li>⏱ 45 giây</li>
-      <li><code>MapFeature</code> chỉ import <code>PaywallInterface</code>, nhận <code>any PaywallBuilding</code> qua init</li>
-      <li><code>CompositionRoot</code> nối cả hai bằng <code>PaywallBuilder()</code></li>
-      <li>Test Map: truyền <code>MockPaywallBuilder</code>, không cần build <code>PaywallFeature</code></li>
-    </ul>
-    <h4>Full note</h4>
-    <p><code>MapFeature</code> chỉ import <code>PaywallInterface</code>, nhận protocol qua init. Tại <code>CompositionRoot</code> mới nối <code>PaywallBuilder()</code> thật vào. Khi test Map, chỉ cần truyền <code>MockPaywallBuilder</code>.</p>
-  </aside>
-</section>
-
-<!-- 3.6 interface: result -->
+<!-- 3.2 four strategies: one picture per idea -->
 <section class="l-figure is-stacked" data-section="Part 3 · Splitting an iOS app">
   <header class="s-head">
-    <p class="eyebrow">interface vs implementation · result</p>
-    <h2>Both arrows point at the contract, so a Paywall edit stops rebuilding Map.</h2>
+    <p class="eyebrow">four strategies</p>
+    <h2>Four ways to cut an app. Wanderfit uses all four.</h2>
   </header>
   <div class="s-body">
     <div class="fig-row">
       <figure class="fig">
-        <svg class="dg dg-anim" viewBox="0 0 900 260" role="img" aria-label="Before: MapFeature imports PaywallFeature, so editing Paywall rebuilds Map. After: both import PaywallInterface, so editing PaywallFeature does not rebuild Map.">
-          <g data-scene="before" data-loop="6">
-            <path id="ia-b" class="wire" d="M260 125H640"/>
-            <text x="450" y="112" class="t-small t-muted t-mid">import</text>
-            <circle class="pkt pkt-wait" r="7" data-along="#ia-b" data-at="1" data-dur="1.2" data-rev/>
-            <rect class="glow glow-wait" x="34" y="89" width="232" height="72" rx="14" data-show="2.2 5.6"/>
-            <rect class="box box-app" x="40" y="95" width="220" height="60" rx="12"/>
-            <text x="150" y="131" class="t-mono t-mid">MapFeature</text>
-            <rect class="box box-app" x="640" y="95" width="240" height="60" rx="12"/>
-            <text x="760" y="131" class="t-mono t-mid">PaywallFeature</text>
-            <g class="tag tag-wait" data-show="0.4 5.6">
-              <rect x="725" y="60" width="70" height="24" rx="12"/>
-              <text x="760" y="77">edit</text>
-            </g>
-            <g class="tag tag-wait" data-show="2.2 5.6">
-              <rect x="100" y="172" width="100" height="24" rx="12"/>
-              <text x="150" y="189">rebuilds</text>
-            </g>
-          </g>
+        <svg class="dg" viewBox="0 0 1000 340" role="img" aria-label="Four panels. 1 by layer: stacked shared modules. 2 by feature: one column per flow. 3 interface and implementation: a feature and the real code both point at a small protocol. 4 testing: one fakes module feeds previews and tests.">
+          <rect class="box-ghost" x="4" y="4" width="230" height="332" rx="16"/>
+          <rect class="box-ghost" x="258" y="4" width="230" height="332" rx="16"/>
+          <rect class="box-ghost" x="512" y="4" width="230" height="332" rx="16"/>
+          <rect class="box-ghost" x="766" y="4" width="230" height="332" rx="16"/>
 
-          <g data-scene="after" data-loop="6">
-            <path class="wire" d="M150 80V200H330"/>
-            <path id="ia-a" class="wire" d="M760 80V200H570"/>
-            <circle class="pkt pkt-wait" r="7" data-along="#ia-a" data-at="1" data-dur="1"/>
-            <rect class="glow glow-ok" x="34" y="14" width="232" height="72" rx="14" data-show="2.2 5.6"/>
-            <rect class="box box-app" x="40" y="20" width="220" height="60" rx="12"/>
-            <text x="150" y="56" class="t-mono t-mid">MapFeature</text>
-            <rect class="box box-app" x="640" y="20" width="240" height="60" rx="12"/>
-            <text x="760" y="56" class="t-mono t-mid">PaywallFeature</text>
-            <rect class="box" x="330" y="170" width="240" height="60" rx="12"/>
-            <text x="450" y="206" class="t-mono t-mid">PaywallInterface</text>
-            <text x="450" y="254" class="t-small t-muted t-mid">protocols only, rarely changes</text>
-            <g class="tag tag-wait" data-show="0.4 5.6">
-              <rect x="780" y="92" width="70" height="24" rx="12"/>
-              <text x="815" y="109">edit</text>
-            </g>
-            <g class="tag tag-ok" data-show="2.2 5.6">
-              <rect x="170" y="98" width="124" height="24" rx="12"/>
-              <text x="232" y="115">not rebuilt</text>
-            </g>
-          </g>
+          <text x="119" y="44" class="t-strong t-mid t-db">1 · by layer</text>
+          <text x="119" y="70" class="t-small t-muted t-mid">what kind of code?</text>
+          <rect class="box box-db" x="24" y="104" width="190" height="46" rx="10"/>
+          <text x="119" y="133" class="t-mono t-mid">Design</text>
+          <rect class="box box-db" x="24" y="162" width="190" height="46" rx="10"/>
+          <text x="119" y="191" class="t-mono t-mid">Network</text>
+          <rect class="box box-db" x="24" y="220" width="190" height="46" rx="10"/>
+          <text x="119" y="249" class="t-mono t-mid">Storage</text>
+          <text x="119" y="318" class="t-small t-muted t-mid">shared, rarely changes</text>
+
+          <text x="373" y="44" class="t-strong t-mid t-app">2 · by feature</text>
+          <text x="373" y="70" class="t-small t-muted t-mid">what is the user doing?</text>
+          <rect class="box box-app" x="278" y="104" width="58" height="162" rx="10"/>
+          <text x="307" y="190" class="t-small t-mid">Map</text>
+          <rect class="box box-app" x="344" y="104" width="58" height="162" rx="10"/>
+          <text x="373" y="190" class="t-small t-mid">Streaks</text>
+          <rect class="box box-app" x="410" y="104" width="58" height="162" rx="10"/>
+          <text x="439" y="190" class="t-small t-mid">Paywall</text>
+          <text x="373" y="318" class="t-small t-muted t-mid">one module per flow</text>
+
+          <text x="627" y="44" class="t-strong t-mid t-wait">3 · interface</text>
+          <text x="627" y="70" class="t-small t-muted t-mid">who needs the details?</text>
+          <defs>
+            <marker id="ov-tri" viewBox="0 0 18 16" refX="17" refY="8" markerWidth="18" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path class="uml-tri" d="M1 1L17 8L1 15Z"/></marker>
+            <marker id="ov-head" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path class="uml-head is-ok" d="M1 1L13 7L1 13"/></marker>
+          </defs>
+          <path class="wire wire-ok" d="M627 136V169" marker-end="url(#ov-head)"/>
+          <path class="wire wire-impl" d="M627 244V211" marker-end="url(#ov-tri)"/>
+          <rect class="box box-app" x="547" y="96" width="160" height="40" rx="10"/>
+          <text x="627" y="121" class="t-mono t-mid">Feature</text>
+          <rect class="box box-db" x="547" y="170" width="160" height="40" rx="10"/>
+          <text x="627" y="195" class="t-mono t-mid">protocol</text>
+          <rect class="box box-wait" x="532" y="244" width="190" height="48" rx="10"/>
+          <text x="627" y="273" class="t-mono t-mid">real code</text>
+          <text x="627" y="318" class="t-small t-muted t-mid">both point at the contract</text>
+
+          <text x="881" y="44" class="t-strong t-mid t-ok">4 · testing</text>
+          <text x="881" y="70" class="t-small t-muted t-mid">where do fakes live?</text>
+          <path class="wire wire-ok" d="M881 158V196H831V230M881 196H931V230"/>
+          <rect class="box box-ok" x="811" y="110" width="140" height="48" rx="10"/>
+          <text x="881" y="139" class="t-mono t-mid">Fakes</text>
+          <rect class="box" x="786" y="230" width="90" height="44" rx="10"/>
+          <text x="831" y="257" class="t-small t-mid">#Preview</text>
+          <rect class="box" x="886" y="230" width="90" height="44" rx="10"/>
+          <text x="931" y="257" class="t-small t-mid">Tests</text>
+          <text x="881" y="318" class="t-small t-muted t-mid">write mocks once</text>
         </svg>
       </figure>
-      <ul class="points is-sub">
-        <li><b>Before:</b> Map → PaywallFeature. Edit Paywall and Map rebuilds.</li>
-        <li class="fragment" data-scene="after"><b>After:</b> both → PaywallInterface. Edit PaywallFeature and Map is left alone.</li>
+      <ul class="points is-sub is-one">
+        <li><b style="color: var(--c-db)">Shared code</b> at the bottom, <b style="color: var(--c-app)">features</b> on top, <b style="color: var(--c-wait)">real code</b> hidden behind a protocol, <b style="color: var(--c-ok)">fakes</b> in one place.</li>
       </ul>
     </div>
   </div>
   <aside class="notes">
     <h4>Dàn ý</h4>
     <ul>
-      <li>⏱ 45 giây, bấm next để đổi sang "after"</li>
-      <li>Trước: Map → PaywallFeature; sửa Paywall → rebuild Map</li>
-      <li>Sau: Map và PaywallFeature cùng trỏ vào PaywallInterface → sửa Paywall không rebuild Map</li>
+      <li>⏱ 1 phút</li>
+      <li>Bốn cách cắt, mỗi cách trả lời một câu hỏi; chưa cần nhớ tên module</li>
+      <li>1. Theo tầng: đây là loại code gì? Thứ dùng chung, ít đổi</li>
+      <li>2. Theo tính năng: người dùng đang làm gì? Mỗi luồng một cột</li>
+      <li>3. Interface + implementation: ai cần biết chi tiết? Feature và code thật cùng trỏ vào protocol</li>
+      <li>4. Testing: đồ giả để ở đâu? Một chỗ, preview và test cùng dùng</li>
+      <li>Wanderfit dùng cả bốn; mỗi cái một slide hình</li>
     </ul>
     <h4>Full note</h4>
-    <p>Trước khi tách: sửa Paywall kéo theo rebuild Map. (Bấm next.) Sau khi tách: cả hai cùng trỏ vào <code>PaywallInterface</code>, sửa <code>PaywallFeature</code> thì Map không bị build lại.</p>
+    <p>Có bốn cách cắt một app thành module, mỗi cách trả lời một câu hỏi.</p>
+    <p>Một, theo tầng: đây là loại code gì? Những thứ dùng chung và ít thay đổi như design, network, lưu trữ thì xếp thành tầng riêng.</p>
+    <p>Hai, theo tính năng: người dùng đang làm gì? Mỗi luồng là một cột riêng: bản đồ, hộp thư, trang cá nhân.</p>
+    <p>Ba, tách interface và implementation: ai cần biết chi tiết? Feature chỉ thấy một protocol nhỏ, còn code thật nằm riêng, và cả hai cùng trỏ vào protocol đó.</p>
+    <p>Bốn, testing: đồ giả để ở đâu? Gom vào một module, preview và test cùng dùng. Wanderfit đang dùng cả bốn, mình xem từng cái bằng hình.</p>
   </aside>
 </section>
 
-<!-- 3.7 interface in Wanderfit -->
-<section class="l-cards" data-section="Part 3 · Splitting an iOS app">
+<!-- 3.3 strategy 1: by layer -->
+<section class="l-figure is-stacked" data-section="Part 3 · Splitting an iOS app">
   <header class="s-head">
-    <p class="eyebrow">already in Wanderfit</p>
-    <h2>SX* modules are the interface. SX*Live modules hold the real SDKs.</h2>
+    <p class="eyebrow">strategy 1 · by layer · Wanderfit</p>
+    <h2>Each row is a layer: screens on top, shared code below.</h2>
   </header>
   <div class="s-body">
-    <div class="cards c2">
-      <div class="card">
-        <span class="card-kicker">interface · protocols only</span>
-        <h3>Features import these</h3>
-        <div class="chips">
-          <span class="chip">SXAuth</span>
-          <span class="chip">SXNetwork</span>
-          <span class="chip">SXPaywall</span>
-        </div>
-        <p><code>AccountFeature</code> imports <code>SXAuth</code> and never sees the SDK behind it.</p>
-      </div>
-      <div class="card is-lit">
-        <span class="card-kicker">implementation · real SDK code</span>
-        <h3>Only the app target imports these</h3>
-        <div class="chips">
-          <span class="chip">SXAuthLive</span>
-          <span class="chip">SXNetworkLive</span>
-          <span class="chip">SXEntitlementsLive</span>
-        </div>
-        <p><code>CompositionRoot.swift</code> builds the Live types and passes them in.</p>
-      </div>
+    <div class="fig-row">
+      <figure class="fig">
+        <svg class="dg dg-anim" viewBox="0 0 1000 340" data-loop="5" role="img" aria-label="MapFeature, StreaksFeature and AccountFeature import AppDesign and AppCore, which stand on library-swift modules SXDesign, SXNetwork, SXAnalytics and SXLocalization. Imports only go down.">
+          <path class="wire" d="M250 60V95H750M500 60V95M750 60V95M360 95V130M640 95V130"/>
+          <path class="wire" d="M360 190V240M640 190V240"/>
+          <path id="l1-a" class="rail" d="M250 60V95H360V130"/>
+          <path id="l1-b" class="rail" d="M750 60V95H640V130"/>
+          <path id="l1-c" class="rail" d="M360 190V240"/>
+          <path id="l1-d" class="rail" d="M640 190V240"/>
+          <circle class="pkt pkt-ok" r="7" data-along="#l1-a" data-at="0.3" data-dur="0.8"/>
+          <circle class="pkt pkt-ok" r="7" data-along="#l1-b" data-at="0.3" data-dur="0.8"/>
+          <circle class="pkt pkt-ok" r="7" data-along="#l1-c" data-at="1.3" data-dur="0.5"/>
+          <circle class="pkt pkt-ok" r="7" data-along="#l1-d" data-at="1.3" data-dur="0.5"/>
+          <g class="tag tag-ok" data-show="1.9 4.6">
+            <rect x="790" y="148" width="170" height="24" rx="12"/>
+            <text x="875" y="165">imports go down</text>
+          </g>
+
+          <text x="20" y="30" class="t-small t-muted">layer 3</text>
+          <text x="20" y="52" class="t-small t-app">screens</text>
+          <text x="20" y="152" class="t-small t-muted">layer 2</text>
+          <text x="20" y="174" class="t-small t-db">app shared</text>
+
+          <rect class="box box-app" x="150" y="10" width="200" height="50" rx="10"/>
+          <text x="250" y="41" class="t-mono t-mid">MapFeature</text>
+          <rect class="box box-app" x="400" y="10" width="200" height="50" rx="10"/>
+          <text x="500" y="41" class="t-mono t-mid">StreaksFeature</text>
+          <rect class="box box-app" x="650" y="10" width="200" height="50" rx="10"/>
+          <text x="750" y="41" class="t-mono t-mid">AccountFeature</text>
+
+          <rect class="box box-db" x="250" y="130" width="220" height="60" rx="10"/>
+          <text x="360" y="157" class="t-mono t-mid t-db">AppDesign</text>
+          <text x="360" y="179" class="t-small t-muted t-mid">theme, components</text>
+          <rect class="box box-db" x="530" y="130" width="220" height="60" rx="10"/>
+          <text x="640" y="157" class="t-mono t-mid t-db">AppCore</text>
+          <text x="640" y="179" class="t-small t-muted t-mid">models, protocols</text>
+
+          <rect class="box-ghost" x="20" y="240" width="960" height="92" rx="14"/>
+          <text x="40" y="262" class="t-small t-muted">layer 1 · <tspan class="t-strong">company shared</tspan> · library-swift, used by every app</text>
+          <rect class="box" x="60" y="272" width="200" height="46" rx="10"/>
+          <text x="160" y="301" class="t-mono t-mid">SXDesign</text>
+          <rect class="box" x="290" y="272" width="200" height="46" rx="10"/>
+          <text x="390" y="301" class="t-mono t-mid">SXNetwork</text>
+          <rect class="box" x="520" y="272" width="200" height="46" rx="10"/>
+          <text x="620" y="301" class="t-mono t-mid">SXAnalytics</text>
+          <rect class="box" x="750" y="272" width="200" height="46" rx="10"/>
+          <text x="850" y="301" class="t-mono t-mid">SXLocalization</text>
+        </svg>
+      </figure>
+      <ul class="points is-sub is-one">
+        <li><b style="color: var(--c-db)">Fix once, fixed everywhere:</b> change a button in <b style="color: var(--c-db)">AppDesign</b> and <b style="color: var(--c-ok)">every screen</b> gets it.</li>
+      </ul>
     </div>
-    <p class="caption"><b>Same pattern as PaywallInterface:</b> a light contract many modules depend on, a heavy implementation only the app target knows.</p>
   </div>
   <aside class="notes">
     <h4>Dàn ý</h4>
     <ul>
       <li>⏱ 1 phút</li>
-      <li>Wanderfit đã làm đúng chiến lược 3</li>
-      <li>Interface: <code>SXAuth</code>, <code>SXNetwork</code>, <code>SXPaywall</code> (chỉ protocol)</li>
-      <li>Implementation: <code>SXAuthLive</code>, <code>SXNetworkLive</code>, <code>SXEntitlementsLive</code> (SDK thật)</li>
-      <li>Feature như <code>AccountFeature</code> chỉ import <code>SXAuth</code>; app target import <code>SXAuthLive</code> trong <code>CompositionRoot.swift</code></li>
+      <li>Layer = chia code theo loại việc (giao diện, dữ liệu, mạng), không theo màn hình; mỗi hàng ngang là một tầng</li>
+      <li>Hàng trên: feature (Map, Streaks, Account)</li>
+      <li>Giữa: <code>AppDesign</code> (theme, component), <code>AppCore</code> (model, protocol); hai module tầng chung của app</li>
+      <li>Đáy: library-swift, dùng chung cho mọi app của team: <code>SXDesign</code>, <code>SXNetwork</code>, <code>SXAnalytics</code>, <code>SXLocalization</code></li>
+      <li>Chấm xanh chỉ đi xuống: tầng dưới không biết feature nào</li>
+      <li>Lợi ích: sửa một chỗ, mọi màn hình đều có</li>
     </ul>
     <h4>Full note</h4>
-    <p>Liên hệ ngay với Wanderfit: dự án đã làm đúng chiến lược này. Các module <code>SXAuth</code>, <code>SXNetwork</code>, <code>SXPaywall</code> chính là interface, chỉ có protocol. Các module <code>SXAuthLive</code>, <code>SXNetworkLive</code>, <code>SXEntitlementsLive</code> chính là implementation, chứa code gọi SDK thật.</p>
-    <p>Các feature như <code>AccountFeature</code> chỉ import <code>SXAuth</code>. Chỉ ở app target, trong <code>CompositionRoot.swift</code>, mới import <code>SXAuthLive</code>, tạo đối tượng thật và truyền vào. Mọi người mở <code>CompositionRoot.swift</code> ra sẽ thấy đúng hình dạng của slide trước.</p>
+    <p>Chiến lược một: chia theo tầng. Tầng nghĩa là gom code theo loại việc nó làm, như giao diện, dữ liệu, gọi mạng, chứ không theo màn hình; mỗi hàng ngang trên hình là một tầng, và chỉ được import xuống tầng dưới. Hàng trên là các feature. Ở giữa là hai module tầng chung của app: <code>AppDesign</code> chứa theme và component, <code>AppCore</code> chứa model và protocol, không có UI, không có SDK.</p>
+    <p>Dưới cùng là library-swift, thư viện chung của team mà mọi app đều dùng: <code>SXDesign</code>, <code>SXNetwork</code>, <code>SXAnalytics</code>, <code>SXLocalization</code>. Chấm xanh chỉ đi xuống: tầng dưới không bao giờ biết feature nào tồn tại. Lợi ích: sửa button trong <code>AppDesign</code> một lần là mọi màn hình đều đổi theo.</p>
   </aside>
 </section>
 
-<!-- 3.8 the four layers -->
-<section class="l-figure" data-section="Part 3 · Splitting an iOS app" data-footer="off">
+<!-- 3.4 strategy 2: by feature -->
+<section class="l-figure is-stacked" data-section="Part 3 · Splitting an iOS app">
   <header class="s-head">
-    <p class="eyebrow">a real layout · Wanderfit</p>
-    <h2>Four layers: App Shell → App Flow → Features → Core.</h2>
+    <p class="eyebrow">strategy 2 · by feature · Wanderfit</p>
+    <h2>Nine features side by side. They meet only in AppMain.</h2>
   </header>
   <div class="s-body">
     <div class="fig-row">
       <figure class="fig">
-        <svg class="dg dg-anim" viewBox="0 0 660 400" data-loop="6" role="img" aria-label="The App Shell imports AppMain, which imports MapFeature, PaywallFeature and StreaksFeature. Features import AppCore, AppDesign and AppTesting. Only the App Shell imports AppData.">
-          <path class="wire" d="M315 70V110"/>
-          <path class="wire" d="M315 170V210M315 190H105V210M315 190H525V210"/>
-          <path class="wire" d="M105 260V295M315 260V295M525 260V295M82 295H525M82 295V330M237 295V330M392 295V330"/>
-          <path class="wire wire-soft" d="M620 40H645V360H620"/>
-          <path id="ly-1" class="rail" d="M315 70V110"/>
-          <path id="ly-2" class="rail" d="M315 170V190H105V210"/>
-          <path id="ly-3" class="rail" d="M315 170V190H525V210"/>
-          <path id="ly-4" class="rail" d="M105 260V295H82V330"/>
-          <path id="ly-5" class="rail" d="M620 40H645V360H620"/>
+        <svg class="dg dg-anim" viewBox="0 0 1000 290" data-loop="6" role="img" aria-label="AppMain sits above nine feature modules: Account, Inbox, Map, Onboarding, Paywall, Records, Settings, Streaks, You. AppMain reaches Map and Paywall; Map importing Paywall directly is not allowed.">
+          <path class="wire" d="M500 66V100M56 100H944M56 100V130M167 100V130M278 100V130M389 100V130M500 100V130M611 100V130M722 100V130M833 100V130M944 100V130"/>
+          <path class="wire wire-err" d="M278 196C278 256 500 256 500 196"/>
+          <path id="f2-a" class="rail" d="M500 66V100H278V130"/>
+          <path id="f2-b" class="rail" d="M500 66V130"/>
+          <path id="f2-x" class="rail" d="M278 196C278 256 500 256 500 196"/>
+          <circle class="pkt pkt-ok" r="7" data-along="#f2-a" data-at="0.3" data-dur="0.9"/>
+          <circle class="pkt pkt-ok" r="7" data-along="#f2-b" data-at="0.3" data-dur="0.6"/>
+          <circle class="pkt pkt-err" r="7" data-along="#f2-x" data-at="2.2" data-dur="0.9"/>
+          <g class="tag tag-err" data-show="3.1 5.7">
+            <rect x="339" y="240" width="100" height="24" rx="12"/>
+            <text x="389" y="257">no import</text>
+          </g>
 
-          <circle class="pkt" r="7" data-along="#ly-1" data-at="0.3" data-dur="0.5"/>
-          <circle class="pkt" r="7" data-along="#ly-2" data-at="1" data-dur="0.8"/>
-          <circle class="pkt" r="7" data-along="#ly-3" data-at="1" data-dur="0.8"/>
-          <circle class="pkt" r="7" data-along="#ly-4" data-at="2" data-dur="0.7"/>
-          <circle class="pkt pkt-wait" r="7" data-along="#ly-5" data-at="3.2" data-dur="1.4"/>
+          <rect class="box box-req" x="300" y="10" width="400" height="56" rx="12"/>
+          <text x="500" y="36" class="t-strong t-mid">AppMain</text>
+          <text x="500" y="56" class="t-small t-muted t-mid">tabs and routes · features meet here</text>
 
-          <rect class="box box-req" x="10" y="10" width="610" height="60" rx="12"/>
-          <text x="30" y="37" class="t-strong">1 · App Shell</text>
-          <text x="30" y="59" class="t-small t-muted">target Wanderfit · @main, CompositionRoot</text>
-          <rect class="box box-app" x="10" y="110" width="610" height="60" rx="12"/>
-          <text x="30" y="137" class="t-strong">2 · App Flow · AppMain</text>
-          <text x="30" y="159" class="t-small t-muted">TabBar, routes, AppModel</text>
-
-          <rect class="box box-app" x="10" y="210" width="190" height="50" rx="10"/>
-          <text x="105" y="240" class="t-mono t-mid">MapFeature</text>
-          <rect class="box box-app" x="220" y="210" width="190" height="50" rx="10"/>
-          <text x="315" y="240" class="t-mono t-mid">PaywallFeature</text>
-          <rect class="box box-app" x="430" y="210" width="190" height="50" rx="10"/>
-          <text x="525" y="240" class="t-mono t-mid">StreaksFeature</text>
-
-          <rect class="box" x="10" y="330" width="145" height="60" rx="10"/>
-          <text x="82" y="356" class="t-mono t-mid">AppCore</text>
-          <text x="82" y="378" class="t-small t-muted t-mid">models, protocols</text>
-          <rect class="box" x="165" y="330" width="145" height="60" rx="10"/>
-          <text x="237" y="356" class="t-mono t-mid">AppDesign</text>
-          <text x="237" y="378" class="t-small t-muted t-mid">theme, shared UI</text>
-          <rect class="box" x="320" y="330" width="145" height="60" rx="10"/>
-          <text x="392" y="356" class="t-mono t-mid">AppTesting</text>
-          <text x="392" y="378" class="t-small t-muted t-mid">fakes, fixtures</text>
-          <rect class="box box-wait" x="475" y="330" width="145" height="60" rx="10"/>
-          <text x="547" y="356" class="t-mono t-mid">AppData</text>
-          <text x="547" y="378" class="t-small t-muted t-mid">shell only</text>
+          <rect class="box box-app" x="6" y="130" width="100" height="66" rx="10"/>
+          <text x="56" y="158" class="t-mono t-mid">Account</text>
+          <text x="56" y="182" class="t-small t-muted t-mid">sign-in</text>
+          <rect class="box box-app" x="117" y="130" width="100" height="66" rx="10"/>
+          <text x="167" y="158" class="t-mono t-mid">Inbox</text>
+          <text x="167" y="182" class="t-small t-muted t-mid">notifications</text>
+          <rect class="box box-app" x="228" y="130" width="100" height="66" rx="10"/>
+          <text x="278" y="158" class="t-mono t-mid">Map</text>
+          <text x="278" y="182" class="t-small t-muted t-mid">live walk</text>
+          <rect class="box box-app" x="339" y="130" width="100" height="66" rx="10"/>
+          <text x="389" y="158" class="t-mono t-mid">Onboarding</text>
+          <text x="389" y="182" class="t-small t-muted t-mid">first run</text>
+          <rect class="box box-app" x="450" y="130" width="100" height="66" rx="10"/>
+          <text x="500" y="158" class="t-mono t-mid">Paywall</text>
+          <text x="500" y="182" class="t-small t-muted t-mid">buy Pro</text>
+          <rect class="box box-app" x="561" y="130" width="100" height="66" rx="10"/>
+          <text x="611" y="158" class="t-mono t-mid">Records</text>
+          <text x="611" y="182" class="t-small t-muted t-mid">walk history</text>
+          <rect class="box box-app" x="672" y="130" width="100" height="66" rx="10"/>
+          <text x="722" y="158" class="t-mono t-mid">Settings</text>
+          <text x="722" y="182" class="t-small t-muted t-mid">preferences</text>
+          <rect class="box box-app" x="783" y="130" width="100" height="66" rx="10"/>
+          <text x="833" y="158" class="t-mono t-mid">Streaks</text>
+          <text x="833" y="182" class="t-small t-muted t-mid">daily streak</text>
+          <rect class="box box-app" x="894" y="130" width="100" height="66" rx="10"/>
+          <text x="944" y="158" class="t-mono t-mid">You</text>
+          <text x="944" y="182" class="t-small t-muted t-mid">profile tab</text>
+          <text x="944" y="284" class="t-small t-muted" text-anchor="end">each one: &lt;Name&gt;Feature, one folder</text>
         </svg>
       </figure>
-      <div class="col">
-        <ul class="points is-sub">
-          <li><b style="color: var(--c-wait)">App Shell:</b> the only place that wires in <code>AppData</code> and the <code>*Live</code> SDKs</li>
-          <li><b style="color: var(--c-app)">App Flow:</b> tabs and routes; feature A opens feature B here</li>
-          <li><b style="color: var(--c-ok)">Features:</b> never import each other</li>
-          <li><b style="color: var(--c-db)">Core:</b> <code>AppData</code> implements the repositories; features can't see it</li>
-        </ul>
-      </div>
+      <ul class="points is-sub is-one">
+        <li><b style="color: var(--c-app)">Edit Map, rebuild only Map.</b> Map reaches Paywall <b style="color: var(--c-error)">never directly</b>, <b style="color: var(--c-ok)">only through AppMain</b>.</li>
+      </ul>
     </div>
   </div>
   <aside class="notes">
     <h4>Dàn ý</h4>
     <ul>
-      <li>⏱ 2 phút</li>
-      <li>Mô hình chuẩn hiện nay, cũng là kiến trúc Wanderfit: 4 tầng tách bạch</li>
-      <li>1 App Shell (target <code>Wanderfit</code>): <code>@main</code>, <code>CompositionRoot</code>; nơi duy nhất ghép <code>AppData</code> và SDK <code>*Live</code></li>
-      <li>2 App Flow (<code>AppMain</code>): TabBar, route, <code>AppModel</code>; nối feature với nhau</li>
-      <li>3 Features: Map, Paywall, Streaks; không import nhau</li>
-      <li>4 Core: <code>AppCore</code>, <code>AppDesign</code>, <code>AppTesting</code>, <code>AppData</code> (chỉ App Shell import, chấm cam)</li>
+      <li>⏱ 1 phút</li>
+      <li>Wanderfit có 9 feature: Account (đăng nhập), Inbox (thông báo), Map (đi bộ trực tiếp), Onboarding (lần đầu mở app), Paywall (mua Pro), Records (lịch sử đi bộ), Settings, Streaks (chuỗi ngày), You (tab hồ sơ)</li>
+      <li>Mỗi feature một module <code>&lt;Tên&gt;Feature</code>, một folder</li>
+      <li>Chấm xanh: chỉ <code>AppMain</code> đi xuống được feature</li>
+      <li>Chấm đỏ: Map import thẳng Paywall là bị chặn; Map báo lên <code>AppMain</code>, <code>AppMain</code> mở Paywall</li>
+      <li>Lợi ích: ít merge conflict, sửa Map chỉ build lại Map</li>
     </ul>
     <h4>Full note</h4>
-    <p>Đây là mô hình chuẩn công nghiệp hiện nay, và cũng chính là kiến trúc đang chạy trong Wanderfit: bốn tầng tách bạch.</p>
-    <p>Tầng 1, App Shell, là target <code>Wanderfit</code>: chứa <code>@main</code> và <code>CompositionRoot</code>. Đây là nơi duy nhất ghép <code>AppData</code> và các SDK thật, những module <code>*Live</code>, vào hệ thống.</p>
-    <p>Tầng 2, App Flow, là module <code>AppMain</code>: TabBar, navigation và route, <code>AppModel</code>. Nó nối các feature với nhau: feature A muốn mở feature B thì đi qua đây.</p>
-    <p>Tầng 3 là các feature: <code>MapFeature</code>, <code>PaywallFeature</code>, <code>StreaksFeature</code>. Chúng không import nhau.</p>
-    <p>Tầng 4 là Core: <code>AppCore</code> chứa model và protocol của repository, thuần Swift; <code>AppDesign</code> chứa theme, token, component dùng chung; <code>AppTesting</code> chứa fake và fixture cho preview và test; và <code>AppData</code> implement các repository: gọi API, DTO, cache. Để ý chấm cam: chỉ App Shell mới import <code>AppData</code>. Feature không có đường nào tới nó.</p>
+    <p>Chiến lược hai trong Wanderfit: chín feature nằm cạnh nhau, mỗi cái một module tên là gì đó cộng chữ Feature, một folder riêng.</p>
+    <p>Chấm xanh: chỉ <code>AppMain</code>, nơi giữ tab và route, mới đi xuống các feature. Chấm đỏ: Map import thẳng Paywall là không được. Nếu bản đồ cần mở màn mua gói, nó báo lên <code>AppMain</code>, và <code>AppMain</code> mở Paywall. Lợi ích: người làm Map và người làm Paywall ít đụng nhau, và sửa Map thì chỉ build lại Map.</p>
   </aside>
 </section>
 
-<!-- 3.9 one flow, steps 1-2 -->
-<section class="l-code is-dense" data-section="Part 3 · Splitting an iOS app">
+<!-- 3.5 strategy 3: interface + implementation -->
+<section class="l-figure is-stacked" data-section="Part 3 · Splitting an iOS app">
   <header class="s-head">
-    <p class="eyebrow">one flow through the layers · 1–2</p>
-    <h2>Core defines the model and the protocol. Data implements it.</h2>
+    <p class="eyebrow">strategy 3 · interface + implementation · Wanderfit</p>
+    <h2>Features see the protocol. Only CompositionRoot sees the real code.</h2>
   </header>
   <div class="s-body">
-    <div class="cols is-wide-right is-top">
-      <div class="col">
-        <p class="code-title">1 · AppCore</p>
-<pre><code class="swift" data-trim>
-// module AppCore (pure Swift)
-public struct WalkSummary: Sendable {
-    public let distanceMeters: Double
-}
+    <div class="fig-row">
+      <figure class="fig">
+        <svg class="dg dg-anim" viewBox="0 0 1000 360" data-loop="6" role="img" aria-label="AccountFeature imports SXAuth; StreaksFeature imports AppCore's StreakRepository protocol. SXAuthLive and AppData implement them. Only the app target, in CompositionRoot.swift, imports SXAuthLive and AppData.">
+          <defs>
+            <marker id="i3-tri" viewBox="0 0 22 20" refX="21" refY="10" markerWidth="22" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto"><path class="uml-tri" d="M1 1L21 10L1 19Z"/></marker>
+            <marker id="i3-head" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path class="uml-head is-ok" d="M1 1L15 8L1 15"/></marker>
+            <marker id="i3-make" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path class="uml-head" d="M1 1L15 8L1 15"/></marker>
+          </defs>
+          <path class="wire wire-ok" d="M180 66V139" marker-end="url(#i3-head)"/>
+          <path class="wire wire-ok" d="M500 66V139" marker-end="url(#i3-head)"/>
+          <path class="wire wire-impl" d="M180 270V201" marker-end="url(#i3-tri)"/>
+          <path class="wire wire-impl" d="M500 270V201" marker-end="url(#i3-tri)"/>
+          <path class="wire" d="M940 66V300H621" marker-end="url(#i3-make)"/>
+          <path class="wire" d="M940 300V350H180V331" marker-end="url(#i3-make)"/>
+          <path id="i3-a" class="rail" d="M180 66V140"/>
+          <path id="i3-b" class="rail" d="M500 66V140"/>
+          <path id="i3-c" class="rail" d="M940 66V300H620"/>
+          <path id="i3-d" class="rail" d="M940 66V350H180V330"/>
+          <circle class="pkt pkt-ok" r="7" data-along="#i3-a" data-at="0.3" data-dur="0.6"/>
+          <circle class="pkt pkt-ok" r="7" data-along="#i3-b" data-at="0.3" data-dur="0.6"/>
+          <circle class="pkt pkt-wait" r="7" data-along="#i3-c" data-at="1.4" data-dur="1"/>
+          <circle class="pkt pkt-wait" r="7" data-along="#i3-d" data-at="1.4" data-dur="1.5"/>
 
-public protocol WalkRepository: Sendable {
-    func fetchHistory() async throws
-        -> [WalkSummary]
+          <rect class="box box-app" x="60" y="10" width="240" height="56" rx="10"/>
+          <text x="180" y="44" class="t-mono t-mid">AccountFeature</text>
+          <rect class="box box-app" x="380" y="10" width="240" height="56" rx="10"/>
+          <text x="500" y="44" class="t-mono t-mid">StreaksFeature</text>
+          <rect class="box box-ok" x="700" y="10" width="260" height="56" rx="10"/>
+          <text x="830" y="34" class="t-mono t-mid t-ok">CompositionRoot</text>
+          <text x="830" y="56" class="t-small t-muted t-mid">in the Wanderfit target</text>
+
+          <rect class="box box-db" x="60" y="140" width="240" height="60" rx="10"/>
+          <text x="180" y="166" class="t-mono t-mid t-db">SXAuth</text>
+          <text x="180" y="188" class="t-small t-muted t-mid">protocols only</text>
+          <rect class="box box-db" x="380" y="140" width="240" height="60" rx="10"/>
+          <text x="500" y="166" class="t-mono t-mid t-db">AppCore</text>
+          <text x="500" y="188" class="t-small t-muted t-mid">protocol StreakRepository</text>
+          <text x="192" y="240" class="t-small t-wait">implements</text>
+          <text x="512" y="240" class="t-small t-wait">implements</text>
+          <text x="192" y="108" class="t-small t-ok">imports</text>
+          <text x="512" y="108" class="t-small t-ok">imports</text>
+          <text x="930" y="212" class="t-small t-muted" text-anchor="end">creates</text>
+
+          <rect class="box box-wait" x="60" y="270" width="240" height="60" rx="10"/>
+          <text x="180" y="296" class="t-mono t-mid t-wait">SXAuthLive</text>
+          <text x="180" y="318" class="t-small t-muted t-mid">Firebase, Apple, Google</text>
+          <rect class="box box-wait" x="380" y="270" width="240" height="60" rx="10"/>
+          <text x="500" y="296" class="t-mono t-mid t-wait">AppData</text>
+          <text x="500" y="318" class="t-small t-muted t-mid">LiveStreakRepository</text>
+
+          <text x="700" y="176" class="t-small t-db">interface · features import</text>
+          <text x="700" y="250" class="t-small t-wait">real code · CompositionRoot only</text>
+        </svg>
+      </figure>
+      <ul class="points is-sub is-one">
+        <li><b style="color: var(--c-ok)">Edit an SDK, no feature rebuilds.</b> <code>Scripts/sx arch</code> flags any feature that imports <b style="color: var(--c-wait)">*Live</b> or <b style="color: var(--c-wait)">AppData</b>.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 1,5 phút</li>
+      <li>Hàng trên: feature; hàng giữa: interface (chỉ protocol); hàng dưới: implementation (code thật)</li>
+      <li>SDK: <code>AccountFeature</code> import <code>SXAuth</code>; <code>SXAuthLive</code> (Firebase, Apple, Google) implement</li>
+      <li>Dữ liệu: <code>StreaksFeature</code> dùng protocol <code>StreakRepository</code> trong <code>AppCore</code>; <code>AppData</code> có <code>LiveStreakRepository</code></li>
+      <li>Chấm cam: chỉ app target (<code>CompositionRoot.swift</code>) đi tới <code>*Live</code> và <code>AppData</code></li>
+      <li><code>Scripts/sx arch</code> đọc mọi dòng import và kiểm tra luật này</li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Chiến lược ba trong Wanderfit. Đọc theo hàng: trên là feature, giữa là interface chỉ có protocol, dưới là implementation chứa code thật.</p>
+    <p>Với SDK: <code>AccountFeature</code> chỉ import <code>SXAuth</code>. Code đăng nhập thật với Firebase, Apple, Google nằm ở <code>SXAuthLive</code>. Với dữ liệu cũng y vậy: <code>StreaksFeature</code> chỉ thấy protocol <code>StreakRepository</code> trong <code>AppCore</code>, còn <code>LiveStreakRepository</code> gọi API nằm ở <code>AppData</code>.</p>
+    <p>Chấm cam: chỉ app target, trong file <code>CompositionRoot.swift</code>, mới với tới hàng dưới, tạo đồ thật rồi truyền vào feature. Và luật này không chỉ là quy ước: <code>Scripts/sx arch</code> đọc mọi dòng import và báo lỗi nếu feature nào import <code>*Live</code> hay <code>AppData</code>. Kết quả: sửa SDK thì không feature nào phải build lại.</p>
+  </aside>
+</section>
+
+<!-- 3.6 strategy 4: testing -->
+<section class="l-figure is-stacked" data-section="Part 3 · Splitting an iOS app">
+  <header class="s-head">
+    <p class="eyebrow">strategy 4 · testing · Wanderfit</p>
+    <h2>One module of fakes feeds every preview and test.</h2>
+  </header>
+  <div class="s-body">
+    <div class="fig-row">
+      <figure class="fig">
+        <svg class="dg dg-anim" viewBox="0 0 1000 330" data-loop="5" role="img" aria-label="AppTesting implements AppCore's protocols with fakes such as FakeStreakRepository. MapFeature's previews, MapFeatureTests and StreaksFeatureTests all use it.">
+          <defs>
+            <marker id="t4-tri" viewBox="0 0 22 20" refX="21" refY="10" markerWidth="22" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto"><path class="uml-tri" d="M1 1L21 10L1 19Z"/></marker>
+          </defs>
+          <path class="wire wire-impl" d="M500 120V67" marker-end="url(#t4-tri)"/>
+          <path class="wire wire-ok" d="M500 186V220M190 220H810M190 220V260M500 220V260M810 220V260"/>
+          <path id="t4-a" class="rail" d="M500 186V220H190V260"/>
+          <path id="t4-b" class="rail" d="M500 186V260"/>
+          <path id="t4-c" class="rail" d="M500 186V220H810V260"/>
+          <circle class="pkt pkt-ok" r="7" data-along="#t4-a" data-at="0.4" data-dur="0.8"/>
+          <circle class="pkt pkt-ok" r="7" data-along="#t4-b" data-at="0.4" data-dur="0.5"/>
+          <circle class="pkt pkt-ok" r="7" data-along="#t4-c" data-at="0.4" data-dur="0.8"/>
+
+          <rect class="box box-db" x="380" y="10" width="240" height="56" rx="10"/>
+          <text x="500" y="36" class="t-mono t-mid t-db">AppCore</text>
+          <text x="500" y="56" class="t-small t-muted t-mid">protocol StreakRepository</text>
+          <text x="512" y="98" class="t-small t-wait">implements</text>
+
+          <rect class="box box-ok" x="300" y="120" width="400" height="66" rx="12"/>
+          <text x="500" y="148" class="t-mono t-mid t-ok">AppTesting</text>
+          <text x="500" y="172" class="t-small t-muted t-mid">FakeStreakRepository, FakeWalkTrailRepository, …</text>
+
+          <rect class="box box-app" x="60" y="260" width="260" height="56" rx="10"/>
+          <text x="190" y="286" class="t-mono t-mid">#Preview</text>
+          <text x="190" y="306" class="t-small t-muted t-mid">MapFeature</text>
+          <rect class="box" x="370" y="260" width="260" height="56" rx="10"/>
+          <text x="500" y="286" class="t-mono t-mid">MapFeatureTests</text>
+          <text x="500" y="306" class="t-small t-muted t-mid">unit tests</text>
+          <rect class="box" x="680" y="260" width="260" height="56" rx="10"/>
+          <text x="810" y="286" class="t-mono t-mid">StreaksFeatureTests</text>
+          <text x="810" y="306" class="t-small t-muted t-mid">unit tests</text>
+        </svg>
+      </figure>
+      <ul class="points is-sub is-one">
+        <li><b style="color: var(--c-ok)">Write each fake once.</b> The library's <code>SX*Testing</code> fakes stay <b style="color: var(--c-wait)">in test targets only</b>.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 1 phút</li>
+      <li><code>AppTesting</code> chỉ phụ thuộc <code>AppCore</code>: implement protocol bằng đồ giả</li>
+      <li>Ví dụ: <code>FakeStreakRepository</code>, <code>FakeWalkTrailRepository</code></li>
+      <li>Chấm xanh: <code>#Preview</code> của Map, <code>MapFeatureTests</code>, <code>StreaksFeatureTests</code> cùng dùng</li>
+      <li>Fake của library (<code>SX*Testing</code>) chỉ nằm trong test target, không ship</li>
+      <li>Lợi ích: viết đồ giả một lần</li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Chiến lược bốn trong Wanderfit: module <code>AppTesting</code>. Nó chỉ phụ thuộc <code>AppCore</code>, và implement các protocol ở đó bằng đồ giả, như <code>FakeStreakRepository</code>, <code>FakeWalkTrailRepository</code>, lấy dữ liệu từ bộ nhớ thay vì gọi API.</p>
+    <p>Chấm xanh: preview của màn bản đồ, test của Map, test của Streaks đều lấy đồ giả từ cùng một chỗ. Còn đồ giả của library, các module <code>SX*Testing</code>, chỉ được dùng trong test target, không bao giờ vào app. Lợi ích: mỗi đồ giả viết đúng một lần.</p>
+  </aside>
+</section>
+
+<!-- 3.6a inside AppCore and AppData -->
+<section class="l-figure is-stacked" data-section="Part 3 · Splitting an iOS app">
+  <header class="s-head">
+    <p class="eyebrow">inside the App* modules · 1/2</p>
+    <h2>AppCore holds the contract. AppData holds the real code.</h2>
+  </header>
+  <div class="s-body">
+    <div class="fig-row">
+      <figure class="fig">
+        <svg class="dg" viewBox="0 0 1000 300" role="img" aria-label="Row 1: LiveStreakRepository in AppData implements protocol StreakRepository in AppCore. Row 2: the ReadStreak endpoint in AppData returns the Streak model from AppCore.">
+          <defs>
+            <marker id="m1-tri" viewBox="0 0 22 20" refX="21" refY="10" markerWidth="22" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto"><path class="uml-tri" d="M1 1L21 10L1 19Z"/></marker>
+            <marker id="m1-head" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path class="uml-head" d="M1 1L15 8L1 15"/></marker>
+          </defs>
+          <rect class="box box-db" x="10" y="10" width="400" height="280" rx="16"/>
+          <text x="30" y="42" class="t-strong t-db">AppCore</text>
+          <text x="30" y="64" class="t-small t-muted">what data exists · pure Swift</text>
+          <rect class="box" x="30" y="82" width="360" height="90" rx="10"/>
+          <text x="48" y="112" class="t-mono">Repositories/</text>
+          <text x="48" y="138" class="t-small t-db">protocol StreakRepository</text>
+          <text x="48" y="160" class="t-small t-muted">what a feature can ask for</text>
+          <rect class="box" x="30" y="184" width="360" height="90" rx="10"/>
+          <text x="48" y="214" class="t-mono">Models/</text>
+          <text x="48" y="240" class="t-small t-db">struct Streak, WalkTrail</text>
+          <text x="48" y="262" class="t-small t-muted">plain data the screens show</text>
+
+          <path class="wire wire-impl" d="M610 127H391" marker-end="url(#m1-tri)"/>
+          <text x="500" y="115" class="t-small t-wait t-mid">implements</text>
+          <path class="wire" d="M610 229H391" marker-end="url(#m1-head)"/>
+          <text x="500" y="217" class="t-small t-muted t-mid">returns</text>
+
+          <rect class="box box-wait" x="590" y="10" width="400" height="280" rx="16"/>
+          <text x="610" y="42" class="t-strong t-wait">AppData</text>
+          <text x="610" y="64" class="t-small t-muted">where it comes from · the API</text>
+          <rect class="box" x="610" y="82" width="360" height="90" rx="10"/>
+          <text x="628" y="112" class="t-mono">Live*Repository</text>
+          <text x="628" y="138" class="t-small t-wait">struct LiveStreakRepository</text>
+          <text x="628" y="160" class="t-small t-muted">does the work through SXClient</text>
+          <rect class="box" x="610" y="184" width="360" height="90" rx="10"/>
+          <text x="628" y="214" class="t-mono">Endpoints/</text>
+          <text x="628" y="240" class="t-small t-wait">ReadStreak: GET /users/me/streak</text>
+          <text x="628" y="262" class="t-small t-muted">one struct per API call</text>
+        </svg>
+      </figure>
+      <ul class="points is-sub is-one">
+        <li><b style="color: var(--c-db)">AppCore</b> says <i>what</i> data exists. <b style="color: var(--c-wait)">AppData</b> says <i>where</i> it comes from. Each row is a matching pair.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 1 phút</li>
+      <li>Mỗi hàng là một cặp: trái là phần AppCore, phải là phần AppData khớp với nó</li>
+      <li>Hàng 1: <code>LiveStreakRepository</code> (cam) implement <code>protocol StreakRepository</code> (tím)</li>
+      <li>Hàng 2: endpoint <code>ReadStreak</code> gọi <code>GET /users/me/streak</code> và trả về model <code>Streak</code> của AppCore</li>
+      <li>Chỉ vẽ phần đặc trưng; folder khác (Walks, Reminders…) có ở cả hai bên theo đúng cặp protocol / code thật này</li>
+      <li>Câu nhớ: AppCore nói dữ liệu là gì, AppData nói lấy từ đâu</li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Giờ mở hai module dữ liệu ra. Mỗi hàng là một cặp: bên trái là thứ nằm trong <code>AppCore</code>, bên phải là thứ khớp với nó trong <code>AppData</code>.</p>
+    <p>Hàng một: <code>AppCore</code> có <code>protocol StreakRepository</code>, tức là feature được phép hỏi những gì. <code>AppData</code> có <code>LiveStreakRepository</code> implement protocol đó, làm việc thật qua <code>SXClient</code>. Hàng hai: <code>AppCore</code> có model <code>Streak</code>, dữ liệu thuần mà màn hình hiển thị. <code>AppData</code> có endpoint <code>ReadStreak</code>, gọi <code>GET /users/me/streak</code> và trả về đúng model <code>Streak</code> đó.</p>
+    <p>Các folder khác như Walks hay Reminders cũng chia đúng kiểu này: protocol và model ở <code>AppCore</code>, code thật ở <code>AppData</code>. Câu để nhớ: <code>AppCore</code> nói dữ liệu là gì, <code>AppData</code> nói dữ liệu lấy từ đâu.</p>
+  </aside>
+</section>
+
+<!-- 3.6b inside AppDesign and AppTesting -->
+<section class="l-figure is-stacked" data-section="Part 3 · Splitting an iOS app">
+  <header class="s-head">
+    <p class="eyebrow">inside the App* modules · 2/2</p>
+    <h2>AppDesign is the look. AppTesting is the fakes.</h2>
+  </header>
+  <div class="s-body">
+    <div class="fig-row">
+      <figure class="fig">
+        <svg class="dg" viewBox="0 0 1000 350" role="img" aria-label="MapFeature imports AppDesign, which holds Theme, 28 Components, Duo layouts and Resources. MapFeature touches AppTesting only from its Previews folder, in DEBUG; MapFeatureTests imports AppTesting. AppTesting holds fake repositories, fake walk sensors and test helpers.">
+          <defs>
+            <marker id="m2-head" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path class="uml-head is-ok" d="M1 1L15 8L1 15"/></marker>
+          </defs>
+          <path class="wire wire-ok" d="M230 50V79" marker-end="url(#m2-head)"/>
+          <text x="242" y="70" class="t-small t-ok">imports</text>
+          <path class="wire wire-ok wire-soft" d="M340 28H610V79" marker-end="url(#m2-head)"/>
+          <text x="475" y="18" class="t-small t-ok t-mid">only in Previews/ (DEBUG)</text>
+          <path class="wire wire-ok" d="M800 50V79" marker-end="url(#m2-head)"/>
+          <text x="812" y="70" class="t-small t-ok">imports</text>
+          <rect class="box box-app" x="120" y="6" width="220" height="44" rx="10"/>
+          <text x="230" y="34" class="t-mono t-mid">MapFeature</text>
+          <rect class="box box-ok" x="680" y="6" width="240" height="44" rx="10"/>
+          <text x="800" y="34" class="t-mono t-mid t-ok">MapFeatureTests</text>
+
+          <rect class="box box-db" x="10" y="80" width="440" height="262" rx="16"/>
+          <text x="30" y="112" class="t-strong t-db">AppDesign</text>
+          <text x="30" y="134" class="t-small t-muted">how every screen looks</text>
+          <rect class="box" x="30" y="150" width="195" height="74" rx="10"/>
+          <text x="46" y="178" class="t-mono">Theme/</text>
+          <text x="46" y="204" class="t-small t-muted">colours, fonts, tokens</text>
+          <rect class="box" x="235" y="150" width="195" height="74" rx="10"/>
+          <text x="251" y="178" class="t-mono">Components/</text>
+          <text x="251" y="204" class="t-small t-db">28 shared views</text>
+          <rect class="box" x="30" y="234" width="195" height="74" rx="10"/>
+          <text x="46" y="262" class="t-mono">Duo/</text>
+          <text x="46" y="288" class="t-small t-muted">foldable-screen layouts</text>
+          <rect class="box" x="235" y="234" width="195" height="74" rx="10"/>
+          <text x="251" y="262" class="t-mono">Resources/</text>
+          <text x="251" y="288" class="t-small t-muted">fonts, images</text>
+
+          <rect class="box box-ok" x="550" y="80" width="440" height="262" rx="16"/>
+          <text x="570" y="112" class="t-strong t-ok">AppTesting</text>
+          <text x="570" y="134" class="t-small t-muted">fakes for #Preview and tests</text>
+          <rect class="box" x="570" y="150" width="400" height="74" rx="10"/>
+          <text x="586" y="178" class="t-mono">Fake*Repository</text>
+          <text x="586" y="204" class="t-small t-ok">FakeStreakRepository, FakeWalkTrailRepository, …</text>
+          <rect class="box" x="570" y="234" width="195" height="74" rx="10"/>
+          <text x="586" y="262" class="t-mono">FakeWalkSensors</text>
+          <text x="586" y="288" class="t-small t-muted">fake GPS and steps</text>
+          <rect class="box" x="775" y="234" width="195" height="74" rx="10"/>
+          <text x="791" y="262" class="t-mono">Eventually</text>
+          <text x="791" y="288" class="t-small t-muted">waits in async tests</text>
+        </svg>
+      </figure>
+      <ul class="points is-sub is-one">
+        <li><b style="color: var(--c-db)">AppDesign</b>: fix a component once, every screen changes. <b style="color: var(--c-ok)">AppTesting</b>: a preview runs without network or GPS.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 1 phút</li>
+      <li>Map import <code>AppDesign</code> như bình thường (nét liền)</li>
+      <li>Map chỉ đụng <code>AppTesting</code> trong folder <code>Previews/</code>, code DEBUG (nét chấm); test target <code>MapFeatureTests</code> mới import nó thật</li>
+      <li><code>AppDesign</code> (tím): <code>Theme/</code> màu, font, token; <code>Components/</code> 28 view dùng chung; <code>Duo/</code> layout cho máy gập; <code>Resources/</code> font, ảnh</li>
+      <li><code>AppTesting</code> (xanh lá): <code>Fake*Repository</code>, <code>FakeWalkSensors</code> (GPS và bước chân giả), <code>Eventually</code> cho test async</li>
+      <li>Preview chạy không cần mạng, không cần GPS</li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Hai module còn lại ở tầng dưới. <code>MapFeature</code> import <code>AppDesign</code> như mọi code bình thường. Còn <code>AppTesting</code> thì chỉ được đụng tới trong folder <code>Previews/</code> của feature, và code đó chỉ chạy ở DEBUG; nơi import nó thật sự là test target như <code>MapFeatureTests</code>.</p>
+    <p><code>AppDesign</code>, màu tím, quyết định mọi màn hình trông thế nào: <code>Theme</code> chứa màu, font và token sinh ra từ file design; <code>Components</code> có 28 view dùng chung như <code>Chip</code>, <code>EmptyState</code>; <code>Duo</code> là layout cho máy màn hình gập; <code>Resources</code> chứa font và ảnh. Sửa một component là mọi màn hình đổi theo.</p>
+    <p><code>AppTesting</code>, màu xanh lá, là đồ giả: các <code>Fake...Repository</code>, <code>FakeWalkSensors</code> giả GPS và bước chân, và <code>Eventually</code> giúp chờ trong test async. Nhờ vậy preview của màn bản đồ chạy được mà không cần mạng, không cần ra đường đi bộ.</p>
+  </aside>
+</section>
+
+<!-- 3.6c wiring: the protocol slot gets the real code -->
+<section class="l-figure is-stacked" data-section="Part 3 · Splitting an iOS app">
+  <header class="s-head">
+    <p class="eyebrow">wiring · protocol meets real code</p>
+    <h2>The real code is plugged into a protocol slot.</h2>
+  </header>
+  <div class="s-body">
+    <div class="fig-row">
+      <figure class="fig">
+        <svg class="dg" viewBox="0 0 1000 290" role="img" aria-label="Step 1: CompositionRoot creates LiveStreakRepository, which implements StreakRepository. Step 2: it registers it in the slot AppRepositories.streak, typed any StreakRepository. Step 3: the slot is passed to StreaksFeature, which sees only the protocol.">
+          <defs>
+            <marker id="m3-ok" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path class="uml-head is-ok" d="M1 1L15 8L1 15"/></marker>
+            <marker id="m3-tri" viewBox="0 0 22 20" refX="21" refY="10" markerWidth="22" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto"><path class="uml-tri" d="M1 1L21 10L1 19Z"/></marker>
+          </defs>
+          <rect class="box box-ok" x="330" y="6" width="340" height="56" rx="12"/>
+          <text x="500" y="32" class="t-strong t-mid t-ok">CompositionRoot</text>
+          <text x="500" y="52" class="t-small t-muted t-mid">runs once, at app launch</text>
+
+          <path class="wire wire-ok" d="M380 62L180 149" marker-end="url(#m3-ok)"/>
+          <text x="250" y="96" class="t-small t-ok t-mid">① creates</text>
+          <path class="wire wire-ok" d="M500 62V149" marker-end="url(#m3-ok)"/>
+          <text x="512" y="112" class="t-small t-ok">② registers</text>
+
+          <rect class="box box-wait" x="20" y="150" width="250" height="100" rx="12"/>
+          <text x="145" y="184" class="t-mono t-mid t-wait">LiveStreakRepository</text>
+          <text x="145" y="210" class="t-small t-mid">calls the API</text>
+          <text x="145" y="234" class="t-small t-muted t-mid">AppData</text>
+
+          <path class="wire wire-impl" d="M270 200H374" marker-end="url(#m3-tri)"/>
+          <text x="322" y="188" class="t-small t-wait t-mid">implements</text>
+
+          <rect class="box box-db" x="375" y="150" width="250" height="100" rx="12"/>
+          <text x="500" y="184" class="t-mono t-mid t-db">streak: any</text>
+          <text x="500" y="208" class="t-mono t-mid t-db">StreakRepository</text>
+          <text x="500" y="234" class="t-small t-muted t-mid">AppRepositories · AppCore</text>
+
+          <path class="wire wire-ok" d="M625 200H729" marker-end="url(#m3-ok)"/>
+          <text x="677" y="188" class="t-small t-ok t-mid">③ passed to</text>
+
+          <rect class="box box-app" x="730" y="150" width="250" height="100" rx="12"/>
+          <text x="855" y="184" class="t-mono t-mid">StreaksFeature</text>
+          <text x="855" y="210" class="t-small t-mid">sees only the protocol</text>
+          <text x="855" y="234" class="t-small t-muted t-mid">never the Live code</text>
+
+          <text x="500" y="280" class="t-small t-muted t-mid">the slot: one field per protocol, in struct AppRepositories</text>
+        </svg>
+      </figure>
+      <ul class="points is-sub is-one">
+        <li><b style="color: var(--c-ok)">CompositionRoot</b> puts <b style="color: var(--c-wait)">LiveStreakRepository</b> in the <b style="color: var(--c-db)">StreakRepository</b> slot. <b style="color: var(--c-app)">StreaksFeature</b> only ever sees the slot.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 1 phút</li>
+      <li>Chỗ protocol gặp code thật; đọc theo số ① ② ③</li>
+      <li>① <code>CompositionRoot</code> (xanh lá) tạo <code>LiveStreakRepository</code> (cam), một lần lúc mở app</li>
+      <li>② đăng ký vào ô <code>streak: any StreakRepository</code> (tím) của struct <code>AppRepositories</code> trong AppCore</li>
+      <li>③ ô đó được đưa cho <code>StreaksFeature</code> (xanh ngọc); feature chỉ thấy protocol</li>
+      <li>Nếu hỏi bước ③ ở đâu: file <code>AppModel+Streaks.swift</code> trong target <code>AppMain</code>, nơi các feature gặp nhau</li>
+      <li>Chuyển: 2 slide code tiếp theo là đúng chuỗi này</li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Slide này trả lời: protocol và code thật được nối ở đâu. Đọc theo số.</p>
+    <p>Một: <code>CompositionRoot</code>, trong target Wanderfit, tạo <code>LiveStreakRepository</code>, chỉ một lần lúc mở app. Mũi tên đứt nét nhắc lại: nó implement <code>StreakRepository</code>. Hai: nó đăng ký bản đó vào một ô. Ô này là field <code>streak</code> trong struct <code>AppRepositories</code> ở AppCore, và kiểu của ô là protocol <code>any StreakRepository</code>, nên ô chỉ biết protocol. Ba: ô được đưa cho <code>StreaksFeature</code>. Feature chỉ thấy protocol, không biết bên trong là bản Live hay bản Fake.</p>
+    <p>Bước ba nằm trong file <code>AppModel+Streaks.swift</code> của target <code>AppMain</code>, nơi các feature gặp nhau. Hai slide code tiếp theo đi lại đúng chuỗi này bằng code thật.</p>
+  </aside>
+</section>
+
+<!-- 3.7 one flow, steps 1-2: the real Streaks code -->
+<section class="l-code is-dense" data-section="Part 3 · Splitting an iOS app">
+  <header class="s-head">
+    <p class="eyebrow">one repository, four modules · 1–2</p>
+    <h2>Follow StreakRepository: the protocol, then the real code.</h2>
+  </header>
+  <div class="s-body">
+    <div class="cols is-top">
+      <div class="col">
+        <p class="code-title"><b style="color: var(--c-db)">1 · AppCore</b> · the protocol</p>
+<pre><code class="swift" data-trim>
+// module AppCore: no UI, no SDK
+public protocol StreakRepository: Sendable {
+    func streak(on day: String)
+        async throws -> Streak
+    func record(on day: String)
+        async throws -> Streak
 }
 </code></pre>
-        <p class="caption"><b>No idea</b> whether data comes from an API or a database.</p>
+        <p class="caption"><b style="color: var(--c-db)">Features see only this.</b></p>
       </div>
       <div class="col">
-        <p class="code-title">2 · AppData</p>
+        <p class="code-title"><b style="color: var(--c-wait)">2 · AppData</b> · the real code</p>
 <pre><code class="swift" data-trim>
-// module AppData: only the App Shell imports it
+// module AppData
 import AppCore
 import SXNetwork
 
-public final class LiveWalkRepository: WalkRepository {
-    public init(/* API client */) { }
+public struct LiveStreakRepository:
+    StreakRepository {
+    let client: SXClient
+    let base: String
 
-    public func fetchHistory() async throws -> [WalkSummary] {
-        // call the API, decode the DTOs,
-        // map them to AppCore's WalkSummary
+    public func streak(on day: String)
+        async throws -> Streak {
+        try await client.read(
+            ReadStreak(base: base, day: day))
     }
 }
 </code></pre>
-        <p class="caption"><b>DTOs stay here.</b> Features only ever see <code>WalkSummary</code>.</p>
+        <p class="caption"><b style="color: var(--c-wait)">Calls the API.</b> Only <b style="color: var(--c-ok)">CompositionRoot</b> imports it.</p>
       </div>
     </div>
+    <p class="caption"><b style="color: var(--c-db)">1 AppCore</b> → <b style="color: var(--c-wait)">2 AppData</b> → 3 StreaksFeature → 4 CompositionRoot</p>
   </div>
   <aside class="notes">
     <h4>Dàn ý</h4>
     <ul>
-      <li>⏱ 1,5 phút</li>
-      <li>Đi một luồng xuyên qua các module, 4 bước, 2 slide</li>
-      <li>Bước 1: <code>AppCore</code> định nghĩa model <code>WalkSummary</code> và protocol <code>WalkRepository</code>; không biết API hay DB</li>
-      <li>Bước 2: <code>AppData</code> implement protocol: gọi API, decode DTO, map sang model của <code>AppCore</code></li>
-      <li>Chỉ tầng App mới thấy <code>AppData</code></li>
+      <li>⏱ 1 phút</li>
+      <li>Code thật của Wanderfit: đi theo một repository, <code>StreakRepository</code>, qua 4 module, 2 slide</li>
+      <li>Bước 1 (tím): <code>AppCore</code> khai báo protocol; feature chỉ thấy cái này</li>
+      <li>Bước 2 (cam): <code>AppData</code> có <code>LiveStreakRepository</code> gọi API qua <code>SXClient</code>; chỉ app target import</li>
+      <li>Dòng cuối là đường đi; slide sau tô bước 3 và 4</li>
     </ul>
     <h4>Full note</h4>
-    <p>Giờ minh hoạ bằng code một luồng chạy xuyên qua các module: lấy lịch sử đi bộ.</p>
-    <p>Bước 1, <code>AppCore</code> định nghĩa model <code>WalkSummary</code> và protocol <code>WalkRepository</code> với hàm <code>fetchHistory</code>. <code>AppCore</code> là Swift thuần, không biết dữ liệu lấy từ API hay database.</p>
-    <p>Bước 2, <code>AppData</code> import <code>AppCore</code> và <code>SXNetwork</code>, rồi implement protocol bằng <code>LiveWalkRepository</code>: gọi API, decode DTO, rồi map sang <code>WalkSummary</code> của <code>AppCore</code>. DTO dừng lại ở module này. Và chỉ tầng App mới được thấy module <code>AppData</code>.</p>
+    <p>Giờ xem code thật của Wanderfit. Mình đi theo đúng một thứ, <code>StreakRepository</code>, qua bốn module. Dòng dưới cùng là đường đi, bước nào đang nói thì được tô màu.</p>
+    <p>Bước 1, màu tím: <code>AppCore</code> chỉ khai báo protocol, đọc và ghi chuỗi ngày đi bộ. Không UI, không SDK, và feature chỉ được thấy chừng này.</p>
+    <p>Bước 2, màu cam: <code>AppData</code> có <code>LiveStreakRepository</code> implement protocol đó, gọi API qua <code>SXClient</code>. Đây là chiến lược 3 vừa xem: <code>AppCore</code> là interface, <code>AppData</code> là implementation, và chỉ app target được import nó.</p>
   </aside>
 </section>
 
-<!-- 3.10 one flow, steps 3-4 -->
+<!-- 3.8 one flow, steps 3-4 -->
 <section class="l-code is-dense" data-section="Part 3 · Splitting an iOS app">
   <header class="s-head">
-    <p class="eyebrow">one flow through the layers · 3–4</p>
-    <h2>The feature uses the protocol. The shell plugs the real one in.</h2>
+    <p class="eyebrow">one repository, four modules · 3–4</p>
+    <h2>The feature asks for the protocol. CompositionRoot hands it the real one.</h2>
   </header>
   <div class="s-body">
-    <div class="cols is-wide-left is-top">
+    <div class="cols is-top">
       <div class="col">
-        <p class="code-title">3 · MapFeature</p>
+        <p class="code-title"><b style="color: var(--c-app)">3 · StreaksFeature</b> · asks for the protocol</p>
 <pre><code class="swift" data-trim>
-// module MapFeature
-import SwiftUI
-import AppCore
-import AppDesign
+// module StreaksFeature
+import AppCore            // not AppData
 
-public struct MapScreen: View {
-    private let repository: any WalkRepository
-    // reports out, never imports PaywallFeature
-    private let onUpgradeTapped: () -> Void
+package struct StreaksDependencies {
+    package let streak: any StreakRepository
 
-    public init(repository: any WalkRepository,
-                onUpgradeTapped: @escaping () -> Void) { … }
-
-    public var body: some View { … }
+    package init(streak: any StreakRepository) {
+        self.streak = streak
+    }
 }
 </code></pre>
+        <p class="caption"><b style="color: var(--c-app)">Never sees AppData.</b> Previews pass <code>FakeStreakRepository</code>.</p>
       </div>
       <div class="col">
-        <p class="code-title">4 · AppMain, then the App Shell</p>
+        <p class="code-title"><b style="color: var(--c-ok)">4 · CompositionRoot</b> · plugs in the real one</p>
 <pre><code class="swift" data-trim>
-// module AppMain
-import MapFeature
-import PaywallFeature
-// onUpgradeTapped() → show PaywallScreen
-</code></pre>
-<pre><code class="swift" data-trim>
-// target Wanderfit: CompositionRoot.swift
+// Wanderfit target: CompositionRoot.swift
 import AppData
-import AppMain
-// build LiveWalkRepository, pass it
-// through AppMain into MapScreen
+
+streak: LiveStreakRepository(
+    client: client, base: basePath)
 </code></pre>
+<pre><code class="swift" data-trim>
+// AppMain: AppModel+Streaks.swift
+StreaksDependencies(
+    streak: repositories.streak)
+</code></pre>
+        <p class="caption"><b style="color: var(--c-wait)">LiveStreakRepository</b> from step 2 lands here, then flows down to the feature.</p>
       </div>
     </div>
+    <p class="caption">1 AppCore → 2 AppData → <b style="color: var(--c-app)">3 StreaksFeature</b> → <b style="color: var(--c-ok)">4 CompositionRoot</b></p>
   </div>
   <aside class="notes">
     <h4>Dàn ý</h4>
     <ul>
-      <li>⏱ 1,5 phút</li>
-      <li>Bước 3: <code>MapFeature</code> chỉ import <code>AppCore</code> + <code>AppDesign</code>; tách khỏi <code>AppData</code> và <code>PaywallFeature</code></li>
-      <li>Nhận repository dạng protocol; báo ra ngoài qua closure <code>onUpgradeTapped</code></li>
-      <li>Bước 4: <code>AppMain</code> nối Map với Paywall; <code>CompositionRoot</code> tạo <code>LiveWalkRepository</code> và bơm xuống</li>
+      <li>⏱ 1 phút</li>
+      <li>Bước 3 (xanh ngọc): <code>StreaksFeature</code> chỉ import <code>AppCore</code>, xin <code>any StreakRepository</code> qua <code>StreaksDependencies</code></li>
+      <li>Preview truyền <code>FakeStreakRepository</code> (chiến lược 4)</li>
+      <li>Bước 4 (xanh lá): <code>CompositionRoot.swift</code> tạo <code>LiveStreakRepository</code> của bước 2</li>
+      <li><code>AppMain</code> đưa nó vào <code>StreaksDependencies</code> → feature chạy với đồ thật</li>
     </ul>
     <h4>Full note</h4>
-    <p>Bước 3, <code>MapFeature</code> chỉ dùng <code>AppCore</code> và <code>AppDesign</code>. Nó hoàn toàn tách biệt khỏi <code>AppData</code> và khỏi <code>PaywallFeature</code>. <code>MapScreen</code> nhận repository dưới dạng protocol <code>any WalkRepository</code>, và khi người dùng bấm nâng cấp thì nó chỉ gọi closure <code>onUpgradeTapped</code> để báo ra ngoài, chứ không tự import <code>PaywallFeature</code>. Đây là cách thứ hai để hai feature tương tác, ngoài module interface: báo lên tầng điều phối.</p>
-    <p>Bước 4, <code>AppMain</code> import cả Map và Paywall: khi <code>MapScreen</code> gọi <code>onUpgradeTapped</code> thì <code>AppMain</code> điều hướng sang màn Paywall. Và ở target <code>Wanderfit</code>, file <code>CompositionRoot.swift</code> import <code>AppData</code> và <code>AppMain</code>, khởi tạo <code>LiveWalkRepository</code> rồi bơm xuống qua <code>AppMain</code> vào <code>MapFeature</code>.</p>
+    <p>Bước 3: <code>StreaksFeature</code> chỉ import <code>AppCore</code>, không bao giờ <code>AppData</code>. Nó xin một <code>any StreakRepository</code> qua <code>StreaksDependencies</code>, không quan tâm bên trong là gì. Trong preview thì truyền <code>FakeStreakRepository</code> từ <code>AppTesting</code>, đúng chiến lược 4.</p>
+    <p>Bước 4: ở app target, file <code>CompositionRoot.swift</code> là nơi duy nhất import <code>AppData</code>. Nó tạo <code>LiveStreakRepository</code>, chính cái màu cam ở bước 2. Rồi <code>AppMain</code> đưa nó vào <code>StreaksDependencies</code>. Vậy là feature chạy với đồ thật mà không hề biết đồ thật đến từ đâu.</p>
   </aside>
 </section>
 
-<!-- 3.11 three takeaways -->
+<!-- 3.13 three takeaways -->
 <section class="l-cards" data-section="Part 3 · Splitting an iOS app">
   <header class="s-head">
     <p class="eyebrow">three sentences for the team</p>
@@ -642,7 +840,7 @@ import AppMain
       <div class="card is-lit">
         <span class="card-kicker">3</span>
         <h3><span style="color: var(--c-wait)">CompositionRoot</span> is the only place that assembles</h3>
-        <p>The app target joins the separate pieces into one working app.</p>
+        <p>One file in the Wanderfit target joins the separate pieces into one working app.</p>
       </div>
     </div>
   </div>
@@ -652,13 +850,13 @@ import AppMain
       <li>⏱ 1 phút</li>
       <li>Ba câu chốt của Part 3</li>
       <li>1. Feature chỉ biết <code>AppCore</code> (protocol) và <code>AppDesign</code> (UI) → dev, preview, test độc lập, build nhanh</li>
-      <li>2. Feature không biết <code>AppData</code> (API/SDK) và không biết feature khác → không phụ thuộc chéo</li>
+      <li>2. Feature không biết <code>AppData</code>, SDK, feature khác → không phụ thuộc chéo</li>
       <li>3. <code>CompositionRoot</code> là nơi duy nhất lắp ráp</li>
     </ul>
     <h4>Full note</h4>
     <p>Tóm Part 3 lại trong ba câu.</p>
     <p>Một, feature chỉ biết <code>AppCore</code>, tức protocol, và <code>AppDesign</code>, tức UI. Nhờ vậy có thể dev, preview và unit test từng feature độc lập với tốc độ build rất nhanh.</p>
-    <p>Hai, feature không biết <code>AppData</code>, tức API và SDK, và không biết feature khác. Không có phụ thuộc chéo, và khi backend hay SDK thay đổi thì UI không vỡ.</p>
+    <p>Hai, feature không biết <code>AppData</code>, không biết SDK, không biết feature khác. Cần nói chuyện với bên ngoài thì báo lên <code>AppMain</code>, hoặc đi qua một hợp đồng. Không bao giờ import ngang.</p>
     <p>Ba, <code>CompositionRoot</code> ở app target là nơi duy nhất lắp ráp các mảnh rời rạc đó thành ứng dụng hoàn chỉnh.</p>
   </aside>
 </section>
