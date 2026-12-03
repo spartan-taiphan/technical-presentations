@@ -1,9 +1,9 @@
-<!-- PART 4: PACKAGE.SWIFT (4.0 – 4.6) -->
+<!-- PART 5: PACKAGE.SWIFT (5.0 – 5.6) -->
 
-<!-- 4.0 part divider -->
-<section class="l-part" data-section="Part 4 · Package.swift">
+<!-- 5.0 part divider -->
+<section class="l-part" data-section="Part 5 · Package.swift">
   <div class="s-body">
-    <p class="part-num">part 4 · 4 min</p>
+    <p class="part-num">part 5 · 4 min</p>
     <h1>Package.swift, line by line</h1>
     <div class="chips">
       <span class="chip">tools version</span>
@@ -26,8 +26,8 @@
   </aside>
 </section>
 
-<!-- 4.1 the header -->
-<section class="l-code is-dense" data-section="Part 4 · Package.swift" data-footer="off">
+<!-- 5.1 the header -->
+<section class="l-code is-dense" data-section="Part 5 · Package.swift" data-footer="off">
   <header class="s-head">
     <p class="eyebrow">Package.swift · top half</p>
     <h2>The top half says who the package is and what it exports.</h2>
@@ -85,8 +85,8 @@ let package = Package(
   </aside>
 </section>
 
-<!-- 4.2 dependencies and targets -->
-<section class="l-code is-dense" data-section="Part 4 · Package.swift" data-footer="off">
+<!-- 5.2 dependencies and targets -->
+<section class="l-code is-dense" data-section="Part 5 · Package.swift" data-footer="off">
   <header class="s-head">
     <p class="eyebrow">Package.swift · bottom half</p>
     <h2>The bottom half says what it needs and which folders become modules.</h2>
@@ -94,7 +94,7 @@ let package = Package(
   <div class="s-body">
     <div class="cols is-wide-left is-top">
       <div class="col">
-<pre><code class="swift" data-trim>
+<pre style="font-size: 14px;"><code class="swift" data-trim>
     dependencies: [
         .package(url: "https://…/library-swift",
                  exact: "0.9.1")
@@ -144,8 +144,8 @@ let package = Package(
   </aside>
 </section>
 
-<!-- 4.3 targets -->
-<section class="l-table" data-section="Part 4 · Package.swift">
+<!-- 5.3 targets -->
+<section class="l-table" data-section="Part 5 · Package.swift">
   <header class="s-head">
     <p class="eyebrow">targets</p>
     <h2>Every target is one module. The kinds and the options you'll meet.</h2>
@@ -182,8 +182,8 @@ let package = Package(
   </aside>
 </section>
 
-<!-- 4.4 which Package.swift -->
-<section class="l-figure is-stacked" data-section="Part 4 · Package.swift">
+<!-- 5.4 which Package.swift -->
+<section class="l-figure is-stacked" data-section="Part 5 · Package.swift">
   <header class="s-head">
     <p class="eyebrow">which Package.swift does Xcode read?</p>
     <h2>Xcode doesn't search for Package.swift. It follows the dependency graph.</h2>
@@ -252,8 +252,8 @@ let package = Package(
   </aside>
 </section>
 
-<!-- 4.5 project.yml vs Package.swift -->
-<section class="l-table" data-section="Part 4 · Package.swift">
+<!-- 5.5 project.yml vs Package.swift -->
+<section class="l-table" data-section="Part 5 · Package.swift">
   <header class="s-head">
     <p class="eyebrow">project.yml vs Package.swift</p>
     <h2>project.yml builds the app's shell. Package.swift organises the code inside.</h2>
@@ -290,8 +290,8 @@ let package = Package(
   </aside>
 </section>
 
-<!-- 4.6 targets and products, twice -->
-<section class="l-code is-dense" data-section="Part 4 · Package.swift" data-footer="off">
+<!-- 5.6 targets and products, twice -->
+<section class="l-code is-dense" data-section="Part 5 · Package.swift" data-footer="off">
   <header class="s-head">
     <p class="eyebrow">targets and products, in both files</p>
     <h2>Package.swift produces products. project.yml consumes them.</h2>

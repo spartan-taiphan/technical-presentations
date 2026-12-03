@@ -8,25 +8,26 @@
   <div class="s-body">
     <p class="eyebrow">technical sharing · iOS</p>
     <h1>Swift modules &amp; Package.swift</h1>
-    <p class="cover-sub">What a module is, who can see what across it, how to split an iOS app, and how Package.swift wires it all together.</p>
-    <div class="cover-meta">
-      <span><small>length</small><b>20 minutes</b></span>
+    <p class="cover-sub">What a module is, who can see what across it, how to split an iOS app, and how SwiftPM and Package.swift wire it all together.</p>
+    <div class="cover-meta is-five">
+      <span><small>length</small><b>24 minutes</b></span>
       <span><small>parts 1–2</small><b>Modules &amp; access control</b></span>
       <span><small>part 3</small><b>Splitting Wanderfit</b></span>
-      <span><small>part 4</small><b>Package.swift</b></span>
+      <span><small>part 4</small><b>Swift Package Manager</b></span>
+      <span><small>part 5</small><b>Package.swift</b></span>
     </div>
   </div>
   <aside class="notes">
     <h4>Dàn ý</h4>
     <ul>
       <li>⏱ 30 giây. Chào, giới thiệu chủ đề: Swift module và Package.swift</li>
-      <li>20 phút: 15 phút nội dung gọn, 5 phút hỏi đáp</li>
+      <li>24 phút: 19 phút nội dung, 5 phút hỏi đáp</li>
       <li>Ví dụ lấy từ chính dự án <b>Wanderfit</b> (<code>WanderfitKit</code>)</li>
       <li>Phím: S speaker view, T đổi theme, F full screen</li>
     </ul>
     <h4>Full note</h4>
-    <p>Chào mọi người. Hôm nay mình nói nhanh trong 20 phút về Swift module và file <code>Package.swift</code>: hai thứ team iOS chạm vào hằng ngày.</p>
-    <p>Nội dung gồm bốn phần ngắn: module là gì, access control, cách chia module trong Wanderfit, và cấu trúc <code>Package.swift</code> nối với <code>project.yml</code> thế nào. Toàn bộ ví dụ đều lấy trực tiếp từ repo Wanderfit (<code>WanderfitKit</code>).</p>
+    <p>Chào mọi người. Hôm nay mình nói trong 24 phút về Swift module, Swift Package Manager và file <code>Package.swift</code>: những thứ team iOS chạm vào hằng ngày.</p>
+    <p>Nội dung gồm năm phần: module là gì, access control, cách chia module trong Wanderfit, Swift Package Manager, và cấu trúc <code>Package.swift</code> nối với <code>project.yml</code> thế nào. Các ví dụ về cấu trúc module lấy từ repo Wanderfit (<code>WanderfitKit</code>).</p>
   </aside>
 </section>
 
@@ -56,6 +57,11 @@
         </tr>
         <tr>
           <td class="mono">4 min · part 4</td>
+          <td><b style="color: var(--c-db)">Swift Package Manager</b></td>
+          <td>Why SwiftPM, and how it replaces CocoaPods.</td>
+        </tr>
+        <tr>
+          <td class="mono">4 min · part 5</td>
           <td><b style="color: var(--c-db)">Package.swift</b></td>
           <td>Every key, and how it meets <code>project.yml</code>.</td>
         </tr>
@@ -72,10 +78,10 @@
     <ul>
       <li>⏱ 30 giây</li>
       <li>Một ranh giới module quyết định ba thứ: cái gì compile được, cái gì phải build lại, ai nhìn thấy cái gì</li>
-      <li>Bốn phần gói gọn trong 15 phút + 5 phút Q&amp;A</li>
+      <li>Năm phần trong 19 phút + 5 phút Q&amp;A</li>
     </ul>
     <h4>Full note</h4>
     <p>Nếu chỉ nhớ một câu thì là câu trên slide: ranh giới module quyết định ba thứ — cái gì compile được, khi sửa một file thì cái gì phải build lại, và ai được nhìn thấy cái gì.</p>
-    <p>Mình sẽ đi nhanh qua bốn phần trong 15 phút, dành 5 phút cuối để hỏi đáp.</p>
+    <p>Mình sẽ đi qua năm phần trong 19 phút, dành 5 phút cuối để hỏi đáp.</p>
   </aside>
 </section>

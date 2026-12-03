@@ -1,0 +1,1074 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Swift modules &amp; Package.swift · SPM &amp; CocoaPods</title>
+  <!-- Google Fonts: IBM Plex Sans & IBM Plex Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       Exact design tokens & layout system from deck.css
+       ========================================================================== */
+    :root {
+      /* type */
+      --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+      --fs-display: 88px;
+      --fs-part: 64px;
+      --fs-statement: 52px;
+      --fs-title: 40px;
+      --fs-body: 25px;
+      --fs-sub: 20px;
+      --fs-table: 19px;
+      --fs-caption: 18px;
+      --fs-code: 18px;
+      --fs-code-dense: 15px;
+      --fs-eyebrow: 16px;
+
+      /* spacing, radii, rules */
+      --sp-1: 6px;
+      --sp-2: 12px;
+      --sp-3: 18px;
+      --sp-4: 26px;
+      --sp-5: 40px;
+      --sp-6: 64px;
+      --pad-x: 80px;
+      --pad-top: 64px;
+      --pad-bottom: 22px;
+      --radius-s: 6px;
+      --radius-m: 12px;
+      --radius-l: 16px;
+      --radius-pill: 999px;
+      --rule-w: 1.5px;
+      --icon-stroke: 1.75;
+
+      /* dark theme (default) */
+      --bg: #0f1116;
+      --bg-glow: #161b26;
+      --surface: #141820;
+      --surface-2: #1b202a;
+      --ink: #eef1f5;
+      --ink-2: #c6cdd8;
+      --muted: #929cab;
+      --rule: #2b323e;
+      --accent: #78a0ff;
+      --on-accent: #0f1116;
+
+      /* semantic colours */
+      --c-request: #78a0ff;
+      --c-app: #4fc9d6;
+      --c-ok: #56cf8a;
+      --c-wait: #f2ab48;
+      --c-db: #bd9bf7;
+      --c-error: #ff7572;
+
+      /* code: IntelliJ New UI "Dark" */
+      --code-bg: #1e1f22;
+      --code-ink: #bcbec4;
+      --code-comment: #7a7e85;
+      --code-keyword: #cf8e6d;
+      --code-string: #6aab73;
+      --code-number: #2aacb8;
+      --code-annotation: #b3ae60;
+      --code-function: #56a8f5;
+      --code-property: #c77dbb;
+      --code-type: #4ec9b0;
+    }
+
+    :root[data-theme="light"] {
+      --bg: #fbfaf7;
+      --bg-glow: #eef1f7;
+      --surface: #ffffff;
+      --surface-2: #eff1f4;
+      --ink: #12161d;
+      --ink-2: #3b4553;
+      --muted: #5a6573;
+      --rule: #d5dae1;
+      --accent: #1746c9;
+      --on-accent: #ffffff;
+
+      --c-request: #1746c9;
+      --c-app: #0b6f7c;
+      --c-ok: #12733b;
+      --c-wait: #9a5200;
+      --c-db: #6d35b5;
+      --c-error: #c0211f;
+
+      /* code: IntelliJ "Light" */
+      --code-bg: #ffffff;
+      --code-ink: #080808;
+      --code-comment: #8c8c8c;
+      --code-keyword: #0033b3;
+      --code-string: #067d17;
+      --code-number: #1750eb;
+      --code-annotation: #9e880d;
+      --code-function: #00627a;
+      --code-property: #871094;
+      --code-type: #8a5300;
+    }
+
+    /* Reset & Viewport ------------------------------------------------------- */
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection { background: var(--accent); color: var(--on-accent); }
+
+    /* Reveal-style scaled 1280x720 stage ------------------------------------- */
+    .reveal-viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+    }
+
+    .reveal {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      flex: none;
+      transform-origin: center center;
+      font-family: var(--font-sans);
+      font-size: var(--fs-body);
+      font-weight: 400;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+
+    .reveal .slides {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      text-align: left;
+    }
+
+    /* Slide frame ------------------------------------------------------------ */
+    .reveal .slides > section {
+      position: absolute;
+      inset: 0;
+      box-sizing: border-box;
+      width: 1280px;
+      height: 720px;
+      padding: var(--pad-top) var(--pad-x) var(--pad-bottom);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-4);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+      background: var(--bg);
+    }
+
+    .reveal .slides > section.present {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      z-index: 2;
+    }
+
+    .s-head { flex: none; }
+    .eyebrow {
+      margin: 0 0 var(--sp-3);
+      font-family: var(--font-mono);
+      font-size: var(--fs-eyebrow);
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: var(--accent);
+    }
+    .eyebrow::before { content: "// "; }
+
+    h1, h2, h3 {
+      margin: 0;
+      font-family: var(--font-sans);
+      color: var(--ink);
+      text-transform: none;
+    }
+    h2 {
+      font-size: var(--fs-title);
+      font-weight: 700;
+      line-height: 1.14;
+      letter-spacing: -0.015em;
+      text-wrap: balance;
+    }
+
+    .s-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-3);
+    }
+
+    .s-foot {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+      height: 28px;
+      font-family: var(--font-sans);
+      font-size: var(--fs-eyebrow);
+      color: var(--muted);
+    }
+    .s-foot .s-foot-part {
+      font-family: var(--font-mono);
+      font-size: 14px;
+    }
+    .s-foot .s-foot-part::before {
+      content: "·";
+      margin-right: var(--sp-2);
+    }
+
+    /* Text ------------------------------------------------------------------- */
+    p { margin: 0; }
+    b, strong { font-weight: 600; color: var(--ink); }
+    .lead { font-size: var(--fs-body); color: var(--ink-2); line-height: 1.35; }
+    .caption { font-size: var(--fs-caption); color: var(--muted); line-height: 1.4; }
+
+    ul.points {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .points li {
+      position: relative;
+      padding-left: 30px;
+      font-size: var(--fs-body);
+      line-height: 1.32;
+      color: var(--ink-2);
+    }
+    .points li::before {
+      content: "";
+      position: absolute;
+      left: 2px;
+      top: 0.58em;
+      width: 12px;
+      height: 3px;
+      border-radius: var(--radius-pill);
+      background: var(--accent);
+    }
+    .points.is-sub li { font-size: var(--fs-sub); }
+    .points.is-good li::before { background: var(--c-ok); }
+    .points.is-bad li::before { background: var(--c-error); }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      padding: 0.06em 0.3em;
+      white-space: nowrap;
+      border-radius: var(--radius-s);
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+
+    /* Components ------------------------------------------------------------- */
+    .icon {
+      width: 24px;
+      height: 24px;
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: var(--icon-stroke);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .callout {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--sp-2);
+      padding: var(--sp-2) var(--sp-3);
+      border-left: 4px solid var(--accent);
+      border-radius: 0 var(--radius-s) var(--radius-s) 0;
+      background: var(--surface-2);
+      font-size: var(--fs-sub);
+      line-height: 1.38;
+      color: var(--ink);
+    }
+    .callout .icon { color: var(--accent); margin-top: 2px; }
+    .callout.is-warn { border-left-color: var(--c-wait); }
+    .callout.is-warn .icon { color: var(--c-wait); }
+    .callout.is-error { border-left-color: var(--c-error); }
+    .callout.is-error .icon { color: var(--c-error); }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-1) var(--sp-2);
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--sp-1);
+      padding: 5px 14px;
+      border: var(--rule-w) solid var(--rule);
+      border-radius: var(--radius-pill);
+      font-family: var(--font-mono);
+      font-size: var(--fs-eyebrow);
+      color: var(--ink-2);
+      background: var(--surface);
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-2);
+      padding: var(--sp-4) var(--sp-4);
+      border: var(--rule-w) solid var(--rule);
+      border-radius: var(--radius-l);
+      background: var(--surface);
+      min-width: 0;
+    }
+    .card.is-lit {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+    }
+    .card h3 { font-size: 24px; font-weight: 600; line-height: 1.2; }
+    .card p { font-size: var(--fs-sub); line-height: 1.4; color: var(--ink-2); }
+    .card-kicker {
+      font-family: var(--font-mono);
+      font-size: var(--fs-eyebrow);
+      font-weight: 500;
+      color: var(--accent);
+    }
+
+    .col-title {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+      font-size: 21px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .col-title.is-bad .icon { color: var(--c-error); }
+    .col-title.is-good .icon { color: var(--c-ok); }
+
+    /* Tables ----------------------------------------------------------------- */
+    table.tbl {
+      width: 100%;
+      margin: 0;
+      border-collapse: collapse;
+      font-size: var(--fs-table);
+      line-height: 1.34;
+    }
+    .tbl th, .tbl td {
+      padding: 11px 18px 11px 0;
+      text-align: left;
+      vertical-align: top;
+      border: 0;
+      border-bottom: var(--rule-w) solid var(--rule);
+    }
+    .tbl thead th {
+      padding-top: 10px;
+      padding-bottom: 10px;
+      font-family: var(--font-sans);
+      font-size: var(--fs-eyebrow);
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .tbl thead tr { background: var(--surface-2); }
+    .tbl thead th:first-child, .tbl tbody td:first-child { padding-left: 14px; }
+    .tbl tbody td:first-child { font-weight: 600; color: var(--ink); }
+    .tbl td { color: var(--ink-2); }
+    .tbl td code {
+      font-family: var(--font-mono);
+      font-size: 17px;
+      background: none;
+      padding: 0;
+      color: var(--accent);
+      white-space: normal;
+    }
+    .tbl tr:last-child > * { border-bottom: 0; }
+    .tbl.is-compact th, .tbl.is-compact td { padding-top: 9px; padding-bottom: 9px; }
+
+    /* Layouts ---------------------------------------------------------------- */
+    .reveal .slides > section.l-part {
+      background: radial-gradient(ellipse 70% 60% at 18% 22%, var(--bg-glow), transparent 70%), var(--bg);
+    }
+    .l-part .s-body { justify-content: center; gap: var(--sp-4); }
+    .l-part .part-num { font-family: var(--font-mono); font-size: 20px; color: var(--accent); }
+    .l-part h1 {
+      font-size: var(--fs-part);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      max-width: 16em;
+    }
+    .l-part .lead { max-width: 36em; }
+
+    .l-bullets .s-body { justify-content: flex-start; padding-top: var(--sp-1); gap: var(--sp-4); }
+
+    .cols {
+      flex: 0 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--sp-4);
+      align-items: stretch;
+    }
+    .cols.is-wide-left { grid-template-columns: 7fr 5fr; }
+    .col { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+
+    .fig-row {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: var(--sp-5);
+      align-items: center;
+    }
+    .fig-row.is-even { grid-template-columns: 1fr 1fr; }
+    .fig-row > .col { justify-content: center; }
+    .fig { margin: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+    .fig svg { width: 100%; height: auto; max-height: 100%; display: block; }
+
+    .cards {
+      display: grid;
+      gap: var(--sp-3);
+      grid-template-columns: repeat(var(--cols, 3), 1fr);
+    }
+    .cards.c3 { --cols: 3; }
+
+    .l-cards .s-body { justify-content: flex-start; gap: var(--sp-4); }
+    .l-code .cols { align-items: start; }
+    .l-code .card { padding: var(--sp-3) var(--sp-4); }
+
+    /* Inline SVG diagrams (.dg) ---------------------------------------------- */
+    .dg text {
+      font-family: var(--font-sans);
+      font-size: 16px;
+      fill: var(--ink);
+      user-select: none;
+    }
+    .dg .t-mono { font-family: var(--font-mono); font-size: 14px; }
+    .dg .t-muted { fill: var(--muted); }
+    .dg .t-strong { font-weight: 600; }
+    .dg .t-small { font-size: 13px; }
+    .dg .t-mid { text-anchor: middle; }
+    .dg .t-ok { fill: var(--c-ok); }
+    .dg .t-err { fill: var(--c-error); }
+    .dg .box-ok {
+      stroke: var(--c-ok);
+      stroke-width: 1.5;
+      fill: color-mix(in srgb, var(--c-ok) 9%, var(--surface));
+    }
+    .dg .box-err {
+      stroke: var(--c-error);
+      stroke-width: 1.5;
+      fill: color-mix(in srgb, var(--c-error) 11%, var(--surface));
+    }
+    .dg .wire {
+      fill: none;
+      stroke: var(--muted);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .dg .wire-ok { stroke: var(--c-ok); }
+    .dg .wire-err { stroke: var(--c-error); }
+
+    /* Code blocks (IntelliJ Dark / Light) ------------------------------------ */
+    pre {
+      box-sizing: border-box;
+      width: 100%;
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: var(--fs-code);
+      line-height: 1.5;
+      border-radius: var(--radius-m);
+      background: var(--code-bg);
+      border: var(--rule-w) solid var(--rule);
+    }
+    pre code {
+      display: block;
+      padding: var(--sp-3) var(--sp-4);
+      font-size: inherit;
+      border-radius: inherit;
+      background: transparent;
+      color: var(--code-ink);
+      white-space: pre;
+      overflow-x: auto;
+    }
+    .hljs-comment { color: var(--code-comment); }
+    .hljs-keyword { color: var(--code-keyword); }
+    .hljs-string { color: var(--code-string); }
+    .hljs-number { color: var(--code-number); }
+    .hljs-function { color: var(--code-function); }
+    .hljs-property { color: var(--code-property); }
+    .hljs-type { color: var(--code-type); }
+
+    /* Bottom Progress Bar & Slide Number (Reveal.js style) ------------------- */
+    .progress {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: var(--surface-2);
+      z-index: 50;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.25s ease;
+    }
+
+    .slide-number {
+      position: fixed;
+      right: var(--sp-4);
+      bottom: var(--sp-3);
+      font-family: var(--font-mono);
+      font-size: var(--fs-eyebrow);
+      color: var(--muted);
+      z-index: 50;
+      user-select: none;
+    }
+
+    /* Subtle Floating Control Hint Bar (Bottom-Left, outside 1280x720 stage) - */
+    .deck-controls {
+      position: fixed;
+      left: 18px;
+      bottom: 14px;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 6px;
+      border-radius: var(--radius-pill);
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      border: 1px solid var(--rule);
+      backdrop-filter: blur(8px);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+      opacity: 0.72;
+      transition: opacity 0.2s ease;
+    }
+    .deck-controls:hover { opacity: 1; }
+    .deck-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .deck-btn:hover, .deck-btn:focus-visible {
+      background: var(--surface-2);
+      color: var(--accent);
+      border-color: var(--rule);
+      outline: none;
+    }
+    .deck-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+      pointer-events: none;
+    }
+    .deck-sep {
+      width: 1px;
+      height: 14px;
+      background: var(--rule);
+      margin: 0 2px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="reveal-viewport">
+    <div class="reveal" id="revealStage">
+      <div class="slides">
+
+        <!-- ==================== SLIDE 1: PART DIVIDER ==================== -->
+<section class="l-part present" data-slide="1">
+  <div class="s-body">
+    <p class="part-num">Part 04 · Dependency &amp; Module Tooling</p>
+    <h1>Swift Package Manager &amp; moving beyond CocoaPods</h1>
+    <p class="lead">Once the app is split into modules, how do we manage dependencies and connect those modules?</p>
+  </div>
+<footer class="s-foot">
+  <span>Swift modules &amp; Package.swift</span>
+  <span class="s-foot-part">SPM &amp; CocoaPods</span>
+</footer>
+</section>
+
+<!-- ==================== SLIDE 2: THE PROBLEM ==================== -->
+<section class="l-bullets" data-slide="2">
+  <header class="s-head">
+    <p class="eyebrow">the problem</p>
+    <h2>We have modules. How do we manage them?</h2>
+  </header>
+
+  <div class="s-body">
+    <div class="cards c3">
+      <div class="card">
+        <span class="card-kicker">01 / DEPENDENCIES</span>
+        <h3>Third-party libraries</h3>
+        <p>Install, update, and pin the same versions on every developer machine and in CI.</p>
+      </div>
+      <div class="card">
+        <span class="card-kicker">02 / INTERNAL MODULES</span>
+        <h3>Internal modules</h3>
+        <p>Connect <code>Core</code>, <code>DesignSystem</code>, and <code>FeatureA</code> without manually adding files in Xcode.</p>
+      </div>
+      <div class="card">
+        <span class="card-kicker">03 / BUILD GRAPH</span>
+        <h3>Dependency graph</h3>
+        <p>Keep dependencies explicit, avoid cycles, and limit changes to <code>.xcodeproj</code>.</p>
+      </div>
+    </div>
+
+    <div class="callout">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="16" x2="12" y2="12"></line>
+        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+      </svg>
+      <span>CocoaPods solved much of this for iOS teams. SwiftPM now offers a simpler path for Swift projects.</span>
+    </div>
+  </div>
+
+<footer class="s-foot">
+  <span>Swift modules &amp; Package.swift</span>
+  <span class="s-foot-part">SPM &amp; CocoaPods</span>
+</footer>
+</section>
+
+<!-- ==================== SLIDE 3: COCOAPODS LEGACY ==================== -->
+<section class="l-two-col" data-slide="3">
+  <header class="s-head">
+    <p class="eyebrow">cocoapods · legacy</p>
+    <h2>CocoaPods helped iOS grow, but its workflow has costs</h2>
+  </header>
+
+  <div class="s-body">
+    <div class="cols">
+      <!-- Left column -->
+      <div class="col">
+        <div class="col-title is-bad">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="15" y1="9" x2="9" y2="15"></line>
+            <line x1="9" y1="9" x2="15" y2="15"></line>
+          </svg>
+          <span>Where complexity shows up</span>
+        </div>
+        <ul class="points is-bad is-sub">
+          <li><b>Ruby toolchain:</b> Pin the CocoaPods gem and run commands through <code>bundle exec</code>.</li>
+          <li><b>Generated Xcode files:</b> <code>pod install</code> creates a workspace, a Pods project, and integration scripts.</li>
+          <li><b>Project overrides:</b> A build-setting fix can require a Ruby hook that edits generated targets.</li>
+        </ul>
+      </div>
+
+      <!-- Right column -->
+      <div class="col">
+        <div class="card">
+          <span class="card-kicker">PODFILE · ILLUSTRATIVE OVERRIDE</span>
+          <pre style="font-size: 14px;"><code class="language-ruby">post_install do |installer|
+  installer.pods_project.targets.each do |target|
+    target.build_configurations.each do |config|
+      config.build_settings['SWIFT_VERSION'] = '5.9'
+    end
+  end
+end</code></pre>
+          <p class="caption">One setting means walking every generated Pods target. <a href="https://guides.cocoapods.org/syntax/podfile.html">CocoaPods syntax guide</a></p>
+        </div>
+
+        <div class="callout is-warn">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <span>CocoaPods announced a read-only Trunk plan for December 2026; existing versions remain available.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<footer class="s-foot">
+  <span>Swift modules &amp; Package.swift</span>
+  <span class="s-foot-part">SPM &amp; CocoaPods</span>
+</footer>
+</section>
+
+<!-- ==================== SLIDE 4: ARCHITECTURE FIGURE ==================== -->
+<section class="l-figure" data-slide="4">
+  <header class="s-head">
+    <p class="eyebrow">architecture</p>
+    <h2>SwiftPM is built into the Swift toolchain</h2>
+  </header>
+
+  <div class="s-body">
+    <div class="fig-row is-even">
+      <!-- Left: Inline SVG Diagram -->
+      <figure class="fig">
+        <svg class="dg" viewBox="0 0 560 390" role="img" aria-label="CocoaPods and Swift Package Manager workflow comparison">
+          <defs>
+            <marker id="arrow-err" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--c-error)" />
+            </marker>
+            <marker id="arrow-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--c-ok)" />
+            </marker>
+          </defs>
+
+          <!-- Top Pipeline: CocoaPods -->
+          <text x="16" y="34" class="t-mono t-strong t-err">CocoaPods (External Tool)</text>
+
+          <rect x="16" y="54" width="144" height="84" rx="12" class="box-err" />
+          <text x="88" y="92" class="t-mono t-strong t-mid">Podfile</text>
+          <text x="88" y="114" class="t-small t-muted t-mid">(Ruby DSL)</text>
+
+          <line x1="160" y1="96" x2="196" y2="96" class="wire wire-err" marker-end="url(#arrow-err)" />
+
+          <rect x="200" y="54" width="144" height="84" rx="12" class="box-err" />
+          <text x="272" y="92" class="t-mono t-strong t-mid">pod install</text>
+          <text x="272" y="114" class="t-small t-muted t-mid">Ruby CLI</text>
+
+          <line x1="344" y1="96" x2="380" y2="96" class="wire wire-err" marker-end="url(#arrow-err)" />
+
+          <rect x="384" y="54" width="160" height="84" rx="12" class="box-err" />
+          <text x="464" y="90" class="t-mono t-strong t-mid">.xcworkspace</text>
+          <text x="464" y="114" class="t-small t-muted t-mid">+ modified .xcodeproj</text>
+
+          <!-- Divider -->
+          <line x1="16" y1="195" x2="544" y2="195" stroke="var(--rule)" stroke-width="1.5" stroke-dasharray="6 6" />
+
+          <!-- Bottom Pipeline: Swift Package Manager -->
+          <text x="16" y="238" class="t-mono t-strong t-ok">Swift Package Manager (Native)</text>
+
+          <rect x="16" y="258" width="144" height="84" rx="12" class="box-ok" />
+          <text x="88" y="296" class="t-mono t-strong t-mid">Package.swift</text>
+          <text x="88" y="318" class="t-small t-muted t-mid">(Swift manifest)</text>
+
+          <line x1="160" y1="300" x2="196" y2="300" class="wire wire-ok" marker-end="url(#arrow-ok)" />
+
+          <rect x="200" y="258" width="144" height="84" rx="12" class="box-ok" />
+          <text x="272" y="296" class="t-mono t-strong t-mid">Xcode / CLI</text>
+          <text x="272" y="318" class="t-small t-muted t-mid">swift build</text>
+
+          <line x1="344" y1="300" x2="380" y2="300" class="wire wire-ok" marker-end="url(#arrow-ok)" />
+
+          <rect x="384" y="258" width="160" height="84" rx="12" class="box-ok" />
+          <text x="464" y="294" class="t-strong t-mid">Clean project</text>
+          <text x="464" y="318" class="t-mono t-small t-muted t-mid">+ Package.resolved</text>
+        </svg>
+      </figure>
+
+      <!-- Right: Key points -->
+      <div class="col">
+        <ul class="points is-sub">
+          <li><b>First-party tooling:</b> SwiftPM ships with Swift and integrates with Xcode.</li>
+          <li><b>Swift manifest:</b> Declare products, targets, and dependencies in <code>Package.swift</code>.</li>
+          <li><b>Smaller project diff:</b> No CocoaPods workspace or generated Pods project to maintain.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+<footer class="s-foot">
+  <span>Swift modules &amp; Package.swift</span>
+  <span class="s-foot-part">SPM &amp; CocoaPods</span>
+</footer>
+</section>
+
+<!-- ==================== SLIDE 5: COMPARISON TABLE ==================== -->
+<section class="l-table" data-slide="5">
+  <header class="s-head">
+    <p class="eyebrow">comparison</p>
+    <h2>Why choose SwiftPM for a modern Swift project?</h2>
+  </header>
+
+  <div class="s-body">
+    <table class="tbl is-compact">
+      <thead>
+        <tr>
+          <th style="width: 22%;">Area</th>
+          <th style="width: 36%;">CocoaPods</th>
+          <th style="width: 42%;">Swift Package Manager</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Tooling</td>
+          <td>Ruby, Bundler, Gem</td>
+          <td>Included with Xcode &amp; the Swift CLI</td>
+        </tr>
+        <tr>
+          <td>Manifest</td>
+          <td><code>Podfile</code> (Ruby DSL)</td>
+          <td><code>Package.swift</code> (Swift API)</td>
+        </tr>
+        <tr>
+          <td>Xcode integration</td>
+          <td>Generates a <code>.xcworkspace</code> and Pods project</td>
+          <td>Integrates directly into Xcode</td>
+        </tr>
+        <tr>
+          <td>Local modules</td>
+          <td>Development Pods</td>
+          <td>Local Swift packages and targets</td>
+        </tr>
+        <tr>
+          <td>Platforms</td>
+          <td>Primarily Apple platforms</td>
+          <td>Apple platforms, Linux, Windows</td>
+        </tr>
+        <tr>
+          <td>Direction</td>
+          <td>Read-only Trunk plan announced</td>
+          <td>Evolves with the Swift toolchain</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+<footer class="s-foot">
+  <span>Swift modules &amp; Package.swift</span>
+  <span class="s-foot-part">SPM &amp; CocoaPods</span>
+</footer>
+</section>
+
+<!-- ==================== SLIDE 6: MODULARIZATION CARDS ==================== -->
+<section class="l-cards" data-slide="6">
+  <header class="s-head">
+    <p class="eyebrow">modularization</p>
+    <h2>SwiftPM does more than install libraries</h2>
+  </header>
+
+  <div class="s-body">
+    <div class="cards c3">
+      <div class="card is-lit">
+        <span class="card-kicker">LOCAL PACKAGES</span>
+        <h3>Split code in one repo</h3>
+        <p>Give <code>CoreNetwork</code>, <code>DesignSystem</code>, and <code>FeatureHome</code> their own targets.</p>
+      </div>
+      <div class="card">
+        <span class="card-kicker">FAST ITERATION</span>
+        <h3>Build and test by package</h3>
+        <p>Run <code>swift build</code> and <code>swift test</code> for a package, including in CI.</p>
+      </div>
+      <div class="card">
+        <span class="card-kicker">BINARY &amp; RESOURCES</span>
+        <h3>Bundle binaries and resources</h3>
+        <p>Declare an XCFramework with <code>.binaryTarget</code> and bundle images or localization files.</p>
+      </div>
+    </div>
+
+    <div class="callout">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="16" x2="12" y2="12"></line>
+        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+      </svg>
+      <span><code>Package.swift</code> describes the package's targets, products, and dependency graph.</span>
+    </div>
+  </div>
+
+<footer class="s-foot">
+  <span>Swift modules &amp; Package.swift</span>
+  <span class="s-foot-part">SPM &amp; CocoaPods</span>
+</footer>
+</section>
+
+<!-- ==================== SLIDE 7: NEXT UP PACKAGE.SWIFT ==================== -->
+<section class="l-code" data-slide="7">
+  <header class="s-head">
+    <p class="eyebrow">next up · package.swift</p>
+    <h2>One Swift file declares the package</h2>
+  </header>
+
+  <div class="s-body">
+    <div class="cols is-wide-left">
+      <!-- Left col: Syntax-highlighted Swift code -->
+      <div class="col">
+        <pre><code class="language-swift" data-trim>
+// swift-tools-version: 5.9
+import PackageDescription
+
+let package = Package(
+    name: "AppModules",
+    products: [
+        .library(name: "FeatureHome",
+                 targets: ["FeatureHome"])
+    ],
+    targets: [
+        .target(name: "FeatureHome")
+    ]
+)
+</code></pre>
+      </div>
+
+      <!-- Right col: Next part card + chips -->
+      <div class="col">
+        <div class="card is-lit">
+          <span class="card-kicker">UP NEXT</span>
+          <h3>Reading Package.swift</h3>
+          <p>Next, we will unpack <code>products</code>, <code>dependencies</code>, and <code>targets</code> using a real project.</p>
+        </div>
+
+        <div class="chips">
+          <span class="chip">PackageDescription</span>
+          <span class="chip">products</span>
+          <span class="chip">dependencies</span>
+          <span class="chip">targets</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<footer class="s-foot">
+  <span>Swift modules &amp; Package.swift</span>
+  <span class="s-foot-part">SPM &amp; CocoaPods</span>
+</footer>
+</section>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle Floating Control Hint Bar (Bottom-Left) -->
+  <nav class="deck-controls" aria-label="Slide controls">
+    <button class="deck-btn" id="btnPrev" title="Previous slide (←)">← Prev</button>
+    <button class="deck-btn" id="btnNext" title="Next slide (→ / Space)">Next →</button>
+    <span class="deck-sep" aria-hidden="true"></span>
+    <button class="deck-btn" id="btnTheme" title="Toggle light/dark theme (T)">Theme (T)</button>
+  </nav>
+
+  <!-- Reveal-style Slide Number & Bottom Progress Bar -->
+  <div class="slide-number" id="slideNumber">1 / 7</div>
+  <div class="progress" aria-hidden="true">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <script>
+    (function () {
+      const STAGE_W = 1280;
+      const STAGE_H = 720;
+      const stage = document.getElementById('revealStage');
+      const slides = Array.from(document.querySelectorAll('.slides > section'));
+      const total = slides.length;
+      const slideNumberEl = document.getElementById('slideNumber');
+      const progressFill = document.getElementById('progressFill');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnTheme = document.getElementById('btnTheme');
+
+      let current = 0;
+
+      // Restore saved theme (same key as repo: cw-deck-theme)
+      try {
+        const saved = localStorage.getItem('cw-deck-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) {}
+
+      function toggleTheme() {
+        const root = document.documentElement;
+        const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+        root.setAttribute('data-theme', next);
+        try {
+          localStorage.setItem('cw-deck-theme', next);
+        } catch (e) {}
+      }
+
+      // Scale 1280x720 stage cleanly to viewport
+      function fitStage() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const scale = Math.min(vw / STAGE_W, vh / STAGE_H);
+        stage.style.transform = `scale(${scale})`;
+      }
+
+      function render() {
+        slides.forEach((sec, idx) => {
+          sec.classList.toggle('present', idx === current);
+        });
+        slideNumberEl.textContent = `${current + 1} / ${total}`;
+        progressFill.style.width = `${((current + 1) / total) * 100}%`;
+        btnPrev.disabled = current === 0;
+        btnNext.disabled = current === total - 1;
+      }
+
+      function goTo(index) {
+        if (index >= 0 && index < total) {
+          current = index;
+          render();
+        }
+      }
+
+      function next() { if (current < total - 1) goTo(current + 1); }
+      function prev() { if (current > 0) goTo(current - 1); }
+
+      // Controls
+      btnPrev.addEventListener('click', prev);
+      btnNext.addEventListener('click', next);
+      btnTheme.addEventListener('click', toggleTheme);
+
+      // Keyboard navigation
+      document.addEventListener('keydown', (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+          e.preventDefault();
+          next();
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          prev();
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          goTo(0);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          goTo(total - 1);
+        } else if (e.key === 't' || e.key === 'T') {
+          e.preventDefault();
+          toggleTheme();
+        }
+      });
+
+      // Touch swipe navigation
+      let touchX = 0;
+      document.addEventListener('touchstart', (e) => {
+        touchX = e.changedTouches[0].screenX;
+      }, { passive: true });
+      document.addEventListener('touchend', (e) => {
+        const diff = touchX - e.changedTouches[0].screenX;
+        if (Math.abs(diff) > 50) {
+          if (diff > 0) next();
+          else prev();
+        }
+      }, { passive: true });
+
+      window.addEventListener('resize', fitStage);
+      fitStage();
+      render();
+    })();
+  </script>
+</body>
+</html>
