@@ -85,3 +85,13 @@ Or one talk: `python3 tools/check_slides.py swift-modules`. Then open the talk i
 ## Deploy
 
 `.github/workflows/pages.yml` publishes `site/` to GitHub Pages on every push to `main`.
+
+To publish without a new commit, start a fresh run:
+
+```bash
+make deploy
+```
+
+Don't use "Re-run jobs" on an old run: every attempt uploads `site/` again into the same run, and the deploy step then fails with "Multiple artifacts named github-pages".
+
+Shortcuts: `make serve` (local server on port 8011), `make check` (runs `tools/check_slides.py`).
