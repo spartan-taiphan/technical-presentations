@@ -1,0 +1,27 @@
+<!-- CLOSING: Q&A -->
+
+<!-- 5.1 q&a -->
+<section class="l-closing">
+  <header class="s-head">
+    <p class="eyebrow">q&amp;a · 15 min</p>
+  </header>
+  <div class="s-body">
+    <p class="statement">A module is a wall. Draw the walls so every arrow points down.</p>
+    <p class="lead">Open only what another module needs. Features meet in AppMain, parts meet in CompositionRoot, and Package.swift is where the walls are drawn.</p>
+  </div>
+  <p class="prompt">$ ask anything: modules, access levels, Package.swift, project.yml</p>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 15 phút</li>
+      <li>Tóm lại: module là bức tường; vẽ tường sao cho mọi mũi tên import đi xuống</li>
+      <li>Chỉ mở (<code>package</code> / <code>public</code>) những gì module khác thật sự cần</li>
+      <li>Feature gặp nhau ở <code>AppMain</code>; các mảnh gặp nhau ở <code>CompositionRoot</code></li>
+      <li>Tài liệu đầy đủ: trang Notion "Swift module presentation" (Technical Sharing)</li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Nếu chỉ nhớ một câu: module là một bức tường. Vẽ tường sao cho mọi mũi tên import đều đi xuống, không đi ngang, không đi vòng.</p>
+    <p>Bên trong tường thì để mặc định <code>internal</code>, và chỉ mở <code>package</code> hay <code>public</code> cho đúng những gì module khác thật sự cần. Feature gặp nhau ở <code>AppMain</code>, các mảnh ghép gặp nhau ở <code>CompositionRoot</code>, và <code>Package.swift</code> là nơi những bức tường đó được vẽ ra.</p>
+    <p>Toàn bộ nội dung có trong trang Notion "Swift module presentation" ở mục Technical Sharing. Giờ là phần hỏi đáp, câu nào chưa trả lời được ngay thì mình ghi lại và trả lời trong channel.</p>
+  </aside>
+</section>

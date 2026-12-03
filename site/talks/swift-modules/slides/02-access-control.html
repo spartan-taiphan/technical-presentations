@@ -1,0 +1,299 @@
+<!-- PART 2: ACCESS CONTROL (2.0 – 2.5) -->
+
+<!-- 2.0 part divider -->
+<section class="l-part" data-section="Part 2 · Access control">
+  <div class="s-body">
+    <p class="part-num">part 2 · 10 min</p>
+    <h1>Access control: what another module can see</h1>
+    <div class="chips">
+      <span class="chip">private</span>
+      <span class="chip">fileprivate</span>
+      <span class="chip">internal</span>
+      <span class="chip">package</span>
+      <span class="chip">public</span>
+      <span class="chip">open</span>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 15 giây</li>
+      <li>Access control quyết định module khác dùng được thành phần nào của module hiện tại</li>
+      <li>Sáu mức, đi từ hẹp tới rộng</li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Phần 2 là access control. Đây là phần quyết định module khác có thể dùng những thành phần nào trong module hiện tại. Swift hiện có sáu mức, mình đi từ hẹp nhất tới rộng nhất.</p>
+  </aside>
+</section>
+
+<!-- 2.1 six levels -->
+<section class="l-table" data-section="Part 2 · Access control">
+  <header class="s-head">
+    <p class="eyebrow">six levels</p>
+    <h2>Six levels, narrowest to widest. The default is internal.</h2>
+  </header>
+  <div class="s-body">
+    <table class="tbl is-compact">
+      <thead>
+        <tr><th>Level</th><th>Visible from</th><th>Typical use</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>private</code></td><td>The enclosing declaration, and its extensions in the same file</td><td>Implementation details</td></tr>
+        <tr><td><code>fileprivate</code></td><td>The same file</td><td>Helpers shared by types in one file</td></tr>
+        <tr><td><code>internal</code></td><td>The same module</td><td>Everything a module uses inside itself</td></tr>
+        <tr><td><code>package</code></td><td>Any module in the same package</td><td>Glue between modules of one package</td></tr>
+        <tr><td><code>public</code></td><td>Any module that imports it</td><td>The module's API</td></tr>
+        <tr><td><code>open</code></td><td>Any module, and it may subclass and override there</td><td>Base classes others extend</td></tr>
+      </tbody>
+    </table>
+    <p class="caption"><b>Nothing written means <code>internal</code>.</b> To let another module in, mark it <code>package</code> or <code>public</code> on purpose.</p>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 1,5 phút</li>
+      <li>Đọc bảng từ trên xuống: <code>private</code> → <code>fileprivate</code> → <code>internal</code> → <code>package</code> → <code>public</code> → <code>open</code></li>
+      <li>Ranh giới file: <code>fileprivate</code>; ranh giới module: <code>internal</code>; ranh giới package: <code>package</code></li>
+      <li>Không ghi gì = <code>internal</code></li>
+      <li>Mỗi mức có một slide ví dụ ngay sau</li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Đây là sáu mức, đọc từ trên xuống là từ hẹp tới rộng.</p>
+    <p><code>private</code>: chỉ trong phạm vi khai báo, cộng các extension của nó trong cùng file. <code>fileprivate</code>: trong cùng một file. <code>internal</code>: trong cùng module, và đây là mặc định. <code>package</code>: mọi module trong cùng một package. <code>public</code>: mọi module import nó. <code>open</code>: giống <code>public</code>, nhưng module khác còn được kế thừa và override.</p>
+    <p>Một cách nhớ: <code>fileprivate</code> là tường của file, <code>internal</code> là tường của module, <code>package</code> là tường của package. Và vì không ghi gì thì là <code>internal</code>, nên muốn module khác dùng được thì phải chủ động gắn <code>package</code> hoặc <code>public</code>. Các slide sau có ví dụ cho từng mức.</p>
+  </aside>
+</section>
+
+<!-- 2.2 private, fileprivate -->
+<section class="l-code is-dense" data-section="Part 2 · Access control">
+  <header class="s-head">
+    <p class="eyebrow">private · fileprivate</p>
+    <h2>private hides inside a type. fileprivate hides inside a file.</h2>
+  </header>
+  <div class="s-body">
+    <div class="cols is-top">
+      <div class="col">
+        <p class="code-title">private</p>
+<pre><code class="swift" data-trim>
+struct User {
+    private var password = "123456"
+
+    func login() {
+        print(password)        // OK
+    }
+}
+
+let user = User()
+// print(user.password)    // error
+</code></pre>
+        <p class="caption"><b>Only the type</b>, and its extensions in this file. Use it to hide how something works.</p>
+      </div>
+      <div class="col">
+        <p class="code-title">fileprivate</p>
+<pre><code class="swift" data-trim>
+// User.swift
+struct User {
+    fileprivate var name = "Tai"
+}
+
+struct UserManager {
+    func printUser() {
+        print(User().name)     // OK: same file
+    }
+}
+</code></pre>
+        <p class="caption"><b>Same file, any type.</b> Move <code>UserManager</code> to another file and it stops compiling.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 1,5 phút</li>
+      <li><code>private</code>: <code>password</code> chỉ dùng được bên trong <code>User</code> (và extension của nó trong cùng file)</li>
+      <li>Dùng để ẩn chi tiết triển khai</li>
+      <li><code>fileprivate</code>: hai type cùng file thấy nhau</li>
+      <li>Chuyển <code>UserManager</code> sang file khác → lỗi</li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Bên trái là <code>private</code>. <code>password</code> chỉ được truy cập bên trong <code>User</code>: hàm <code>login</code> đọc được, còn từ bên ngoài viết <code>user.password</code> thì lỗi compile. Dùng <code>private</code> khi muốn ẩn chi tiết triển khai. Lưu ý từ Swift 4, extension của <code>User</code> nằm trong cùng file cũng thấy được thành phần <code>private</code>.</p>
+    <p>Bên phải là <code>fileprivate</code>. <code>User</code> và <code>UserManager</code> là hai type khác nhau nhưng nằm cùng file, nên <code>UserManager</code> đọc được <code>name</code>. Nếu chuyển <code>UserManager</code> sang file khác thì không truy cập được nữa.</p>
+  </aside>
+</section>
+
+<!-- 2.3 internal, package -->
+<section class="l-code is-dense" data-section="Part 2 · Access control">
+  <header class="s-head">
+    <p class="eyebrow">internal · package</p>
+    <h2>internal stops at the module. package stops at the package.</h2>
+  </header>
+  <div class="s-body">
+    <div class="cols is-top">
+      <div class="col">
+        <p class="code-title">module HomeFeature</p>
+<pre><code class="swift" data-trim>
+struct HomeViewModel {        // internal struct
+    func fetchData() { }      // internal func
+}
+
+package enum HomeOutput {
+    case goPremium
+    case play(Track)
+}
+</code></pre>
+<pre><code class="plaintext" data-trim>
+MindFitKit             one package
+├── HomeFeature
+├── PlayerFeature
+└── AppMain            sees HomeOutput,
+                       not HomeViewModel
+</code></pre>
+      </div>
+      <div class="col">
+        <ul class="points is-sub">
+          <li><b><code>internal</code></b>: other files of <code>HomeFeature</code> use <code>HomeViewModel</code>. <code>AppMain</code> can't.</li>
+          <li><b><code>package</code></b>: <code>AppMain</code> can switch over <code>HomeOutput</code>, though it is another module.</li>
+          <li><b><code>public</code></b>: needed only when a module outside <code>MindFitKit</code> must see it.</li>
+        </ul>
+        <div class="callout">
+          <svg class="icon"><use href="#i-info"/></svg>
+          <span><code>package</code> came with Swift 5.9. It keeps glue between your own modules out of the public API.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 2 phút</li>
+      <li><code>internal</code> là mặc định; <code>struct HomeViewModel</code> = <code>internal struct HomeViewModel</code></li>
+      <li>File khác trong <code>HomeFeature</code> dùng được; <code>AppMain</code> thì không</li>
+      <li><code>package</code>: mức rất đáng chú ý trong MindFit; <code>HomeOutput</code> dùng được từ <code>AppMain</code></li>
+      <li>Package bên ngoài <code>MindFitKit</code> không thấy <code>package</code></li>
+      <li>Ba câu: internal = một module; package = các module cùng package; public = cả bên ngoài package</li>
+      <li>Cần swift-tools-version 5.9 trở lên</li>
+    </ul>
+    <h4>Full note</h4>
+    <p><code>internal</code> là mức mặc định. Viết <code>struct HomeViewModel</code> với <code>func fetchData</code> thì tương đương ghi <code>internal</code> trước cả hai. Những file khác trong module <code>HomeFeature</code> dùng được <code>HomeViewModel</code>, nhưng <code>AppMain</code> là module khác nên không dùng trực tiếp được.</p>
+    <p><code>package</code> là mức rất đáng chú ý trong MindFit. <code>HomeOutput</code> là enum mô tả những gì màn Home báo ra ngoài: muốn mua gói premium, hay muốn phát một track. Khai báo <code>package</code> thì mọi module trong cùng package <code>MindFitKit</code> đều dùng được, nên <code>AppMain</code> có thể <code>switch</code> trên nó để điều hướng, dù <code>AppMain</code> là module khác. Nhưng một package bên ngoài <code>MindFitKit</code> thì không thấy.</p>
+    <p>Đây là khác biệt quan trọng, tóm trong ba câu: <code>internal</code> giới hạn trong một module; <code>package</code> mở rộng cho các module cùng package; <code>public</code> mở cho cả module bên ngoài package.</p>
+    <p><code>package</code> có từ Swift 5.9, nên <code>Package.swift</code> phải khai báo swift-tools-version từ 5.9. Lợi ích là phần keo nối giữa các module của mình không phải mở thành <code>public</code>, API công khai của package gọn hơn. Lưu ý: app target trong <code>.xcodeproj</code> nằm ngoài package, nên mặc định không thấy thành phần <code>package</code>.</p>
+  </aside>
+</section>
+
+<!-- 2.4 public -->
+<section class="l-code is-dense" data-section="Part 2 · Access control">
+  <header class="s-head">
+    <p class="eyebrow">public</p>
+    <h2>public opens the type, not its members and not its init.</h2>
+  </header>
+  <div class="s-body">
+    <div class="cols is-top">
+      <div class="col">
+        <p class="code-title">module AppCore</p>
+<pre><code class="swift" data-trim>
+public struct JournalPage {
+    public let id: String
+    public let title: String
+
+    public init(id: String, title: String) {
+        self.id = id
+        self.title = title
+    }
+}
+</code></pre>
+        <p class="code-title">another module</p>
+<pre><code class="swift" data-trim>
+import AppCore
+
+let page = JournalPage(id: "001", title: "My Journal")
+</code></pre>
+      </div>
+      <div class="col">
+        <p class="col-title is-bad"><svg class="icon"><use href="#i-x"/></svg>The trap</p>
+<pre><code class="swift" data-trim>
+public struct User {
+    var name: String      // still internal
+}
+
+// in another module:
+// User(name: "Tai")  // error: init is internal
+</code></pre>
+        <ul class="points is-sub">
+          <li>Every member needs its own <code>public</code></li>
+          <li>The memberwise init is <code>internal</code>: write a <code>public init</code></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 2 phút</li>
+      <li>Trái: <code>JournalPage</code> public đầy đủ: type, property, init → module khác tạo được</li>
+      <li>Phải: <code>User</code> public nhưng <code>name</code> vẫn internal</li>
+      <li>Swift không tự tạo <code>public init</code> cho struct; memberwise init luôn là internal</li>
+      <li>Lỗi hay gặp nhất khi mới tách module</li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Bên trái: <code>JournalPage</code> trong <code>AppCore</code>. Type là <code>public</code>, từng property là <code>public</code>, và có <code>public init</code>. Nhờ vậy module khác chỉ cần <code>import AppCore</code> là tạo được <code>JournalPage</code>.</p>
+    <p>Bên phải là cái bẫy. <code>public struct User</code> với <code>var name</code> không ghi gì. <code>User</code> là public, nhưng <code>name</code> vẫn là <code>internal</code>: <code>public</code> ở type không lan xuống các thành viên.</p>
+    <p>Và quan trọng hơn: Swift không tự tạo public initializer cho struct. Memberwise init mà compiler sinh ra luôn là <code>internal</code>. Nên từ module khác gọi <code>User(name:)</code> là lỗi. Muốn khởi tạo từ module khác thì phải tự viết <code>public init</code>. Đây gần như là lỗi đầu tiên ai cũng gặp khi mới tách code ra module.</p>
+  </aside>
+</section>
+
+<!-- 2.5 open -->
+<section class="l-code is-dense" data-section="Part 2 · Access control">
+  <header class="s-head">
+    <p class="eyebrow">open</p>
+    <h2>public lets others use a class. open lets them subclass it.</h2>
+  </header>
+  <div class="s-body">
+    <div class="cols is-top">
+      <div class="col">
+        <p class="code-title">module ModuleA</p>
+<pre><code class="swift" data-trim>
+open class BaseViewController {
+    public init() {}
+
+    open func setupUI() {
+        print("Base UI")
+    }
+}
+</code></pre>
+      </div>
+      <div class="col">
+        <p class="code-title">module ModuleB</p>
+<pre><code class="swift" data-trim>
+import ModuleA
+
+class ProfileViewController: BaseViewController {
+    override func setupUI() {
+        print("Profile UI")
+    }
+}
+</code></pre>
+      </div>
+    </div>
+    <ul class="points is-sub">
+      <li>If <code>BaseViewController</code> were only <code>public</code>, ModuleB could use it but not subclass it</li>
+      <li>Same for members: a <code>public</code> method can be called, an <code>open</code> one can be overridden</li>
+      <li><code>open</code> is for classes and their overridable members. Structs and enums stop at <code>public</code></li>
+    </ul>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 1,5 phút</li>
+      <li><code>open</code> dành cho class và thành viên có thể override</li>
+      <li>ModuleB kế thừa <code>BaseViewController</code> và override <code>setupUI</code></li>
+      <li>Nếu chỉ <code>public</code>: dùng được, không kế thừa được</li>
+      <li>Ít dùng trong code app; hay gặp ở framework</li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Mức rộng nhất là <code>open</code>, dành cho class và những thành viên có thể override.</p>
+    <p>Module A khai báo <code>open class BaseViewController</code> với <code>open func setupUI</code>. Module B import Module A, tạo <code>ProfileViewController</code> kế thừa nó và override <code>setupUI</code>. Hợp lệ.</p>
+    <p>Nếu <code>BaseViewController</code> chỉ là <code>public</code>, module B vẫn tạo và dùng được nó, nhưng không kế thừa được. Tương tự với method: <code>public</code> nghĩa là gọi được, <code>open</code> mới cho override từ module khác.</p>
+    <p><code>open</code> chỉ áp dụng cho class. Struct và enum không kế thừa được nên dừng ở <code>public</code>. Trong code app theo kiểu SwiftUI hiện nay thì rất ít khi cần <code>open</code>; nó hay xuất hiện ở các framework muốn cho người dùng mở rộng.</p>
+  </aside>
+</section>

@@ -1,0 +1,277 @@
+<!-- PART 1: WHAT A MODULE IS (1.0 – 1.5) -->
+
+<!-- 1.0 part divider -->
+<section class="l-part" data-section="Part 1 · What a module is">
+  <div class="s-body">
+    <p class="part-num">part 1 · 10 min</p>
+    <h1>What a module is</h1>
+    <div class="chips">
+      <span class="chip">compile unit</span>
+      <span class="chip">namespace</span>
+      <span class="chip">access wall</span>
+      <span class="chip">module vs folder vs package</span>
+      <span class="chip">making a module</span>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 15 giây</li>
+      <li>Phần 1: định nghĩa module, ba ý nghĩa của nó</li>
+      <li>Sau đó phân biệt module, folder, package và cách biến một folder thành module</li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Phần 1 trả lời câu hỏi cơ bản nhất: module trong Swift là gì. Mình sẽ đi qua ba ý nghĩa của nó, rồi phân biệt module với folder và với package, vì ba từ này hay bị dùng lẫn lộn. Cuối phần là cách thực tế để biến một folder thành một module.</p>
+  </aside>
+</section>
+
+<!-- 1.1 what a module is -->
+<section class="l-cards" data-section="Part 1 · What a module is">
+  <header class="s-head">
+    <p class="eyebrow">what a module is</p>
+    <h2>A module is one unit the compiler builds on its own.</h2>
+  </header>
+  <div class="s-body">
+    <p class="caption"><b>Running example:</b> <code>ShopApp</code> starts as one app target, so one module. Then the networking code moves out into its own module, <code>NetworkKit</code>.</p>
+    <div class="cards c3">
+      <div class="card">
+        <span class="card-kicker">compile unit</span>
+        <h3>Built as one block</h3>
+        <p>To use it from <code>ShopApp</code> you write <code>import NetworkKit</code>, just like <code>import SwiftUI</code>. Edit <code>ShopApp</code> and <code>NetworkKit</code> is not rebuilt.</p>
+      </div>
+      <div class="card is-lit">
+        <span class="card-kicker">namespace</span>
+        <h3>Its own names</h3>
+        <p>Two types called <code>Request</code> can live in two modules. Say which one with <code>NetworkKit.Request</code>.</p>
+      </div>
+      <div class="card">
+        <span class="card-kicker">access wall</span>
+        <h3>Its own walls</h3>
+        <p>Unmarked code is <code>internal</code>: only files in the same module see it. Other modules see only what is marked <code>package</code> or <code>public</code>.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 2 phút</li>
+      <li>Định nghĩa: đơn vị độc lập trong hệ thống biên dịch, có namespace và access control riêng</li>
+      <li>Ví dụ xuyên suốt: <code>ShopApp</code> (1 target = 1 module), tách phần mạng ra <code>NetworkKit</code></li>
+      <li>Compile unit: phải <code>import</code>; sửa <code>ShopApp</code> không build lại <code>NetworkKit</code></li>
+      <li><code>SwiftUI</code>, <code>Foundation</code> cũng là module</li>
+      <li>Namespace và access: hai slide sau đi sâu</li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Định nghĩa ngắn: module là một đơn vị độc lập trong hệ thống biên dịch của Swift, có phạm vi tên, tức namespace, và phạm vi truy cập riêng.</p>
+    <p>Lấy một ví dụ xuyên suốt: dự án <code>ShopApp</code>. Ban đầu toàn bộ code nằm trong một app target, tức là chỉ có một module tên <code>ShopApp</code>. Sau đó ta tách phần mạng ra thành module riêng tên <code>NetworkKit</code>.</p>
+    <p>Ý thứ nhất, compile unit. Swift không biên dịch từng file rời rạc, mà gom một nhóm file thành một khối để build. Hệ quả: ở <code>ShopApp</code> muốn dùng code của <code>NetworkKit</code> thì bắt buộc ghi <code>import NetworkKit</code>, giống hệt <code>import SwiftUI</code> hay <code>import Foundation</code>, vì <code>SwiftUI</code> và <code>Foundation</code> cũng chính là module của Apple. Và khi sửa code trong <code>ShopApp</code>, Xcode không cần build lại <code>NetworkKit</code>.</p>
+    <p>Ý thứ hai, namespace: mỗi module là một lãnh thổ tên riêng. Ý thứ ba, access control: module là bức tường, mặc định code là <code>internal</code> và chỉ file trong cùng module thấy nhau. Hai ý này mình đi sâu ở các slide tiếp theo.</p>
+  </aside>
+</section>
+
+<!-- 1.2 namespace -->
+<section class="l-code is-dense" data-section="Part 1 · What a module is">
+  <header class="s-head">
+    <p class="eyebrow">namespace</p>
+    <h2>Same name, two modules: no clash.</h2>
+  </header>
+  <div class="s-body">
+    <div class="cols is-top">
+      <div class="col">
+        <p class="col-title is-bad"><svg class="icon"><use href="#i-x"/></svg>One module: ShopApp</p>
+<pre><code class="swift" data-trim>
+// ShopApp/Networking/Request.swift
+struct Request { let url: URL }
+
+// ShopApp/Payment/Request.swift
+struct Request { let amount: Decimal }
+// error: invalid redeclaration of 'Request'
+</code></pre>
+        <p class="caption"><b>Folders don't separate names.</b> Both files share the one namespace of <code>ShopApp</code>.</p>
+      </div>
+      <div class="col">
+        <p class="col-title is-good"><svg class="icon"><use href="#i-check"/></svg>Two modules: NetworkKit + ShopApp</p>
+<pre><code class="swift" data-trim>
+// module NetworkKit
+public struct Request {
+    public let url: URL
+    public init(url: URL) { self.url = url }
+}
+
+// module ShopApp
+import NetworkKit
+
+struct Request { let amount: Decimal }
+
+let call = NetworkKit.Request(url: url)
+</code></pre>
+        <p class="caption"><b>Each module is its own territory.</b> Put the module name in front when both names are in scope.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 1,5 phút</li>
+      <li>Trái: 1 module, hai <code>struct Request</code> ở hai folder → lỗi compile ngay</li>
+      <li>Phải: tách module → hợp lệ; gọi rõ bằng <code>NetworkKit.Request</code></li>
+      <li>Để ý <code>public init</code>: struct public không tự có init public (Part 2)</li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Bên trái: chỉ có một module <code>ShopApp</code>. Tạo <code>struct Request</code> trong folder <code>Networking/</code>, rồi lại tạo thêm một <code>struct Request</code> trong folder <code>Payment/</code>. Lỗi compile ngay: invalid redeclaration of 'Request'. Lý do là hai folder đó vẫn dùng chung một không gian tên, folder không tách tên.</p>
+    <p>Bên phải: tách thành hai module. <code>NetworkKit</code> có <code>public struct Request</code>, <code>ShopApp</code> cũng có <code>struct Request</code> riêng. Hoàn toàn hợp lệ, vì mỗi module là một lãnh thổ tên riêng. Trong <code>ShopApp</code>, ghi <code>Request</code> trần là cái của chính <code>ShopApp</code>; cần đúng cái của <code>NetworkKit</code> thì ghi rõ tên module phía trước: <code>NetworkKit.Request</code>.</p>
+    <p>Để ý một chi tiết nhỏ: mình phải viết <code>public init</code> cho <code>Request</code> thì <code>ShopApp</code> mới tạo được nó. Đây là một cái bẫy mình sẽ nói kỹ ở Part 2.</p>
+  </aside>
+</section>
+
+<!-- 1.3 module vs folder vs package -->
+<section class="l-table" data-section="Part 1 · What a module is">
+  <header class="s-head">
+    <p class="eyebrow">module vs folder vs package</p>
+    <h2>A folder sorts files. A module is a compiler boundary. A package ships modules.</h2>
+  </header>
+  <div class="s-body">
+    <table class="tbl">
+      <thead>
+        <tr><th></th><th>Folder</th><th>Module</th><th>Swift package</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Lives at</td><td>Disk, Xcode navigator</td><td>Compiler and linker</td><td>Dependency manager (SwiftPM)</td></tr>
+        <tr><td>Namespace</td><td>Shares its module's</td><td>Its own</td><td>One per module inside it</td></tr>
+        <tr><td>Needs <code>import</code>?</td><td>Never</td><td>Yes, from another module</td><td>Import each product's module</td></tr>
+        <tr><td>Access control</td><td>No effect</td><td>Hides <code>internal</code>; opens <code>package</code>, <code>public</code>, <code>open</code></td><td>Sets versions, platforms, dependencies</td></tr>
+        <tr><td>Holds</td><td>Files</td><td>The files of one target, subfolders included</td><td>One or more modules (<code>targets</code>), exported as <code>products</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 2 phút</li>
+      <li>Module: đơn vị ở cấp compiler; namespace riêng, ranh giới access control, phải <code>import</code></li>
+      <li>Folder: chỉ là sắp xếp vật lý; nhiều folder trong cùng target vẫn là một module</li>
+      <li>Package: đơn vị đóng gói, quản lý dependency qua <code>Package.swift</code>; chứa 1 hoặc nhiều module</li>
+      <li>Package khai báo module bằng <code>targets</code>, xuất ra ngoài bằng <code>products</code></li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Ba từ này hay bị dùng lẫn lộn, nên mình đặt cạnh nhau.</p>
+    <p>Module là đơn vị phân phối code ở cấp compiler. Mỗi module có namespace riêng, là một ranh giới access control, và muốn dùng code của module khác thì bắt buộc <code>import</code>.</p>
+    <p>Folder chỉ là cách sắp xếp file trên ổ đĩa hoặc trong Xcode navigator. Các file nằm ở nhiều folder khác nhau nhưng trong cùng một target thì vẫn thuộc cùng một module: dùng chung namespace, nhìn thấy code <code>internal</code> của nhau, không cần <code>import</code>. Folder không có tác dụng gì về access control.</p>
+    <p>Package, tức Swift Package, là đơn vị đóng gói và quản lý dependency, do Swift Package Manager quản lý qua file <code>Package.swift</code>. Một package chứa một hoặc nhiều module: module được khai báo bằng <code>targets</code> và được xuất ra ngoài bằng <code>products</code>. Ở cấp package thì thứ nó quản lý là version, platform và dependency.</p>
+  </aside>
+</section>
+
+<!-- 1.4 making a module -->
+<section class="l-code is-dense" data-section="Part 1 · What a module is">
+  <header class="s-head">
+    <p class="eyebrow">making a module</p>
+    <h2>A folder becomes a module only when a target points at it.</h2>
+  </header>
+  <div class="s-body">
+    <div class="cols is-top">
+      <div class="col">
+        <p class="code-title">Packages/WanderfitKit/Package.swift</p>
+<pre><code class="swift" data-trim>
+products: [
+    // 2. lets the app import it
+    .library(name: "MapFeature",
+             targets: ["MapFeature"]),
+],
+targets: [
+    // 1. this folder is now module MapFeature
+    .target(
+        name: "MapFeature",
+        dependencies: ["AppCore", "AppDesign"],
+        path: "Sources/Features/Map"
+    ),
+]
+</code></pre>
+      </div>
+      <div class="col">
+        <ul class="points is-sub">
+          <li>No marker file inside the folder. The target declaration is what makes it a module.</li>
+          <li>Leave out <code>path:</code> and SwiftPM looks in <code>Sources/&lt;TargetName&gt;/</code>.</li>
+          <li><code>Sources/Features/Map</code> has a target: module <code>MapFeature</code>.</li>
+          <li><code>Sources/Core/AppCore/Walks</code> has none: just a folder inside <code>AppCore</code>.</li>
+        </ul>
+        <div class="callout is-warn">
+          <svg class="icon"><use href="#i-alert"/></svg>
+          <span>In Wanderfit, app code never gets a target in Xcode's UI or in <code>project.yml</code>. Run <code>Scripts/sx feature add &lt;Name&gt;</code>.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 2,5 phút</li>
+      <li>Folder không tự thành module; phải có target trỏ vào nó trong file cấu hình build</li>
+      <li>Cách 1 (dự án đang dùng): <code>.target(...)</code> trong <code>targets:</code> + <code>.library(...)</code> trong <code>products:</code></li>
+      <li>Quy ước mặc định: bỏ <code>path:</code> thì tìm <code>Sources/&lt;TargetName&gt;/</code></li>
+      <li>Cách 2: target trong Xcode project (<code>.xcodeproj</code> / <code>project.yml</code>), nhưng rule dự án cấm cho code app</li>
+      <li>Rule: không sửa project trên Xcode UI; <code>sx gate</code> chạy <code>project-gen.py --check</code>, sửa tay <code>.xcodeproj</code> là fail</li>
+      <li>Module mới: <code>Scripts/sx feature add &lt;Name&gt;</code>; kiến trúc kiểm tra bằng <code>Scripts/sx arch</code></li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Bản thân một folder trên ổ đĩa không thể tự biến thành module. Không có file ẩn hay đánh dấu nào bên trong folder làm việc đó. Muốn folder thành module thì phải khai báo một target trỏ vào folder đó trong file cấu hình build.</p>
+    <p>Cách thứ nhất, cũng là cách dự án đang dùng: khai báo trong <code>Package.swift</code>. Thêm một <code>.target</code> vào mảng <code>targets</code>, trỏ <code>path</code> tới folder. Nếu muốn bên ngoài package, ví dụ app target, import được thì thêm một <code>.library</code> vào <code>products</code>. Nếu bỏ qua <code>path</code>, SwiftPM tự tìm folder <code>Sources/</code> cộng tên target.</p>
+    <p>So sánh ngay trong dự án: <code>Sources/Features/Map</code> có target riêng tên <code>MapFeature</code>, nên nó là một module và các nơi khác viết <code>import MapFeature</code>. Còn <code>Sources/Core/AppCore/Walks</code>, chỗ chứa <code>WalkSession.swift</code>, không có target riêng, chỉ nằm dưới <code>path</code> của <code>AppCore</code>, nên nó chỉ là folder bình thường thuộc module <code>AppCore</code>.</p>
+    <p>Cách thứ hai là khai báo target trong Xcode project. Nhưng rule dự án cấm cho code app. Một, không bao giờ sửa project trên Xcode UI: <code>Wanderfit.xcodeproj</code> được sinh từ <code>project.yml</code> bằng XcodeGen qua <code>Scripts/sx render</code>, và <code>Scripts/sx gate</code> chạy <code>project-gen.py --check</code> đối chiếu từng byte, sửa tay là fail gate. Hai, không thêm target framework vào <code>project.yml</code> cho module code mới: mọi module phải nằm trong <code>Packages/WanderfitKit/Package.swift</code>, theo <code>docs/architecture.md</code>, kiểm tra bằng <code>Scripts/sx arch</code>. Và feature mới thì không viết tay, chạy <code>Scripts/sx feature add</code> để script tạo folder, khai báo target, product và wire đúng chuẩn.</p>
+  </aside>
+</section>
+
+<!-- 1.5 subfolders -->
+<section class="l-figure" data-section="Part 1 · What a module is">
+  <header class="s-head">
+    <p class="eyebrow">subfolders</p>
+    <h2>Everything under a target's path is one module.</h2>
+  </header>
+  <div class="s-body">
+    <div class="fig-row">
+      <figure class="fig">
+        <svg class="dg dg-anim" viewBox="0 0 620 300" data-loop="5" role="img" aria-label="The AppCore target path holds two subfolders, Reminders and Walks. WalkSession.swift uses DeliveredNotification.swift without an import, because both are in module AppCore.">
+          <rect class="box box-app" x="10" y="10" width="600" height="280" rx="16"/>
+          <text x="30" y="46" class="t-strong t-app">module AppCore</text>
+          <text x="30" y="80" class="t-mono t-muted">path: "Sources/Core/AppCore"</text>
+
+          <path id="sf-call" class="wire wire-ok" d="M400 250C480 250 480 160 400 160"/>
+          <circle class="pkt pkt-ok" r="7" data-along="#sf-call" data-at="0.5" data-dur="1.2"/>
+
+          <rect class="box" x="40" y="110" width="360" height="70" rx="10"/>
+          <text x="58" y="138" class="t-mono t-muted">Reminders/</text>
+          <text x="58" y="166" class="t-mono">DeliveredNotification.swift</text>
+          <rect class="box" x="40" y="200" width="360" height="70" rx="10"/>
+          <text x="58" y="228" class="t-mono t-muted">Walks/</text>
+          <text x="58" y="256" class="t-mono">WalkSession.swift</text>
+
+          <g class="tag tag-ok" data-show="1.5 4.6">
+            <rect x="476" y="193" width="110" height="24" rx="12"/>
+            <text x="531" y="210">no import</text>
+          </g>
+        </svg>
+      </figure>
+      <div class="col">
+        <ul class="points is-sub">
+          <li>SwiftPM scans the target folder recursively</li>
+          <li><code>Reminders/</code> and <code>Walks/</code> are folders, not modules</li>
+          <li>Same namespace, <code>internal</code> visible, no <code>import</code></li>
+          <li>Want a wall between them? Give one its own target</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 1 phút</li>
+      <li>SwiftPM quét đệ quy mọi subfolder dưới <code>path</code> của target</li>
+      <li>Ví dụ: <code>Reminders/DeliveredNotification.swift</code> và <code>Walks/WalkSession.swift</code> cùng thuộc <code>AppCore</code></li>
+      <li>Animation: gọi code <code>internal</code> của nhau, không cần <code>import</code></li>
+      <li>Muốn có tường ngăn thì phải tách target</li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Một câu hỏi hay gặp: các folder nằm bên dưới một folder đã khai báo module thì sao? Câu trả lời: chúng cùng thuộc module đó. Khi một folder được khai báo làm target trong <code>Package.swift</code>, SwiftPM quét đệ quy tất cả subfolder bên trong và gom toàn bộ file <code>.swift</code> thành cùng một module.</p>
+    <p>Ví dụ ngay trong dự án: <code>Sources/Core/AppCore/Reminders/DeliveredNotification.swift</code> và <code>Sources/Core/AppCore/Walks/WalkSession.swift</code>. Hai file nằm ở hai subfolder khác nhau, nhưng đều dưới <code>path</code> của <code>AppCore</code>, nên cùng thuộc module <code>AppCore</code>. Như animation: chúng dùng chung namespace và gọi thẳng code <code>internal</code> của nhau, không cần <code>import</code>.</p>
+    <p>Nếu muốn có bức tường giữa hai phần đó thì folder không giúp được gì, phải tách thành target riêng.</p>
+  </aside>
+</section>

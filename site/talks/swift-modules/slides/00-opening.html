@@ -1,0 +1,82 @@
+<!-- OPENING: cover, agenda -->
+
+<!-- 0.1 cover -->
+<section class="l-cover">
+  <header class="s-head">
+    <p class="brand">SPARTAN</p>
+  </header>
+  <div class="s-body">
+    <p class="eyebrow">technical sharing · iOS</p>
+    <h1>Swift modules &amp; Package.swift</h1>
+    <p class="cover-sub">What a module is, who can see what across it, how to split an iOS app, and how Package.swift wires it all together.</p>
+    <div class="cover-meta">
+      <span><small>length</small><b>60 minutes</b></span>
+      <span><small>parts 1–2</small><b>Modules &amp; access control</b></span>
+      <span><small>part 3</small><b>Splitting an iOS app</b></span>
+      <span><small>part 4</small><b>Package.swift</b></span>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 30 giây. Chào, giới thiệu chủ đề: Swift module và Package.swift</li>
+      <li>60 phút: 45 phút nội dung, 15 phút hỏi đáp</li>
+      <li>Ví dụ lấy từ chính dự án của team: Wanderfit (<code>WanderfitKit</code>) và MindFit (<code>MindFitKit</code>)</li>
+      <li>Phím: S speaker view, T đổi theme, F full screen</li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Chào mọi người. Hôm nay mình nói về Swift module và file <code>Package.swift</code>: hai thứ ai làm iOS ở đây cũng chạm vào hằng ngày, nhưng ít khi dừng lại để hiểu cho kỹ.</p>
+    <p>Buổi này dài 60 phút: khoảng 45 phút nội dung và 15 phút hỏi đáp. Nội dung chia làm bốn phần: module là gì, access control, cách chia module trong một app iOS, và cuối cùng là đọc <code>Package.swift</code> từng dòng.</p>
+    <p>Ví dụ trên slide lấy từ chính dự án của team, chủ yếu là Wanderfit với package <code>WanderfitKit</code>, và một vài chỗ từ MindFit. Nên những gì mọi người thấy hôm nay mở repo ra là gặp ngay.</p>
+  </aside>
+</section>
+
+<!-- 0.2 agenda -->
+<section class="l-agenda">
+  <header class="s-head">
+    <p class="eyebrow">why this session</p>
+    <h2>One module boundary decides what compiles, what rebuilds, and who sees what.</h2>
+  </header>
+  <div class="s-body">
+    <div class="agenda is-five">
+      <div class="agenda-item is-lit">
+        <span class="t">10 min · part 1</span>
+        <h3>What a module is</h3>
+        <p>Compile unit, namespace, access wall. Module vs folder vs package.</p>
+      </div>
+      <div class="agenda-item">
+        <span class="t">10 min · part 2</span>
+        <h3>Access control</h3>
+        <p>Six levels, from <code>private</code> to <code>open</code>.</p>
+      </div>
+      <div class="agenda-item">
+        <span class="t">15 min · part 3</span>
+        <h3>Splitting an app</h3>
+        <p>Three rules, four strategies, the Wanderfit layout.</p>
+      </div>
+      <div class="agenda-item">
+        <span class="t">10 min · part 4</span>
+        <h3>Package.swift</h3>
+        <p>Every key, and how it meets <code>project.yml</code>.</p>
+      </div>
+      <div class="agenda-item">
+        <span class="t">15 min</span>
+        <h3>Q&amp;A</h3>
+        <p>Bring the question you'd rather not ask in review.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 1 phút</li>
+      <li>Ý chính: một ranh giới module quyết định ba thứ: cái gì compile được, cái gì phải build lại, ai nhìn thấy cái gì</li>
+      <li>Bốn phần: module, access control, chia module, <code>Package.swift</code></li>
+      <li>Câu hỏi ngắn cứ hỏi ngay; câu hỏi dài để cuối</li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Nếu chỉ nhớ một câu thì là câu trên slide: ranh giới module quyết định ba thứ. Một, code nào compile được, vì muốn dùng code ở module khác thì phải <code>import</code> và thứ đó phải được mở ra. Hai, khi sửa một file thì cái gì phải build lại. Ba, ai được nhìn thấy cái gì.</p>
+    <p>Phần 1 trả lời "module là gì" và phân biệt với folder và package. Phần 2 là sáu mức access control. Phần 3 dài nhất: chia một app iOS thành module thế nào cho đúng, và đối chiếu với kiến trúc Wanderfit đang chạy. Phần 4 đọc <code>Package.swift</code> từng dòng và giải thích nó nối với <code>project.yml</code> ra sao.</p>
+    <p>Câu hỏi ngắn thì cứ hỏi ngay trong lúc mình nói. Câu hỏi dài thì ghi lại để cuối buổi.</p>
+  </aside>
+</section>

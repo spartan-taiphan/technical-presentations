@@ -1,0 +1,359 @@
+<!-- PART 4: PACKAGE.SWIFT (4.0 – 4.6) -->
+
+<!-- 4.0 part divider -->
+<section class="l-part" data-section="Part 4 · Package.swift">
+  <div class="s-body">
+    <p class="part-num">part 4 · 10 min</p>
+    <h1>Package.swift, line by line</h1>
+    <div class="chips">
+      <span class="chip">tools version</span>
+      <span class="chip">platforms</span>
+      <span class="chip">products</span>
+      <span class="chip">dependencies</span>
+      <span class="chip">targets</span>
+      <span class="chip">project.yml</span>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 15 giây</li>
+      <li>Đọc một <code>Package.swift</code> mẫu, nửa trên rồi nửa dưới</li>
+      <li>Rồi trả lời ba câu hỏi hay gặp về <code>Package.swift</code> và <code>project.yml</code></li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Phần cuối: đọc <code>Package.swift</code> từng dòng. Mình dùng một file mẫu tên <code>WanderCore</code>, đọc nửa trên rồi nửa dưới. Sau đó trả lời ba câu hỏi mọi người hay thắc mắc: Xcode đọc file <code>Package.swift</code> nào, <code>project.yml</code> khác <code>Package.swift</code> chỗ nào, và vì sao cả hai đều có <code>targets</code> và <code>products</code>.</p>
+  </aside>
+</section>
+
+<!-- 4.1 the header -->
+<section class="l-code is-dense" data-section="Part 4 · Package.swift" data-footer="off">
+  <header class="s-head">
+    <p class="eyebrow">Package.swift · top half</p>
+    <h2>The top half says who the package is and what it exports.</h2>
+  </header>
+  <div class="s-body">
+    <div class="cols is-wide-right is-top">
+      <div class="col">
+<pre><code class="swift" data-trim>
+// swift-tools-version: 5.9
+import PackageDescription
+
+let package = Package(
+    name: "WanderCore",
+    defaultLocalization: "en",
+    platforms: [
+        .iOS(.v16),
+        .macOS(.v13)
+    ],
+    products: [
+        .library(name: "NetworkKit",
+                 targets: ["NetworkKit"]),
+        .library(name: "DesignSystem",
+                 type: .dynamic,
+                 targets: ["DesignSystem"])
+    ],
+</code></pre>
+      </div>
+      <div class="col">
+        <table class="tbl is-compact">
+          <thead><tr><th>Key</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td><code>swift-tools-version</code></td><td>Line 1, required. Picks the <code>PackageDescription</code> API and the default Swift language mode.</td></tr>
+            <tr><td><code>name</code></td><td>The package's name.</td></tr>
+            <tr><td><code>defaultLocalization</code></td><td>Required once a target has <code>.lproj</code> or <code>Localizable.xcstrings</code>.</td></tr>
+            <tr><td><code>platforms</code></td><td>Minimum OS. Leave it out and SwiftPM assumes very old ones; newer APIs won't compile.</td></tr>
+            <tr><td><code>products</code></td><td>The export list. Only what's here can be imported from outside.</td></tr>
+            <tr><td><code>type</code></td><td>Usually left out: the client picks, mostly static. <code>.dynamic</code> shares one copy between the app and its extensions.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 2,5 phút</li>
+      <li><code>// swift-tools-version: 5.9</code>: bắt buộc ở dòng đầu; quyết định API <code>PackageDescription</code> và Swift language mode mặc định</li>
+      <li><code>defaultLocalization</code>: bắt buộc nếu target có <code>.lproj</code> / <code>Localizable.xcstrings</code></li>
+      <li><code>platforms</code>: không khai báo → SwiftPM lấy version rất cũ → lỗi khi dùng API mới (SwiftUI, async/await)</li>
+      <li><code>products</code>: "cổng xuất khẩu"; <code>.library(name:type:targets:)</code> gom 1 hoặc nhiều target</li>
+      <li><code>type</code>: thường bỏ trống; <code>.dynamic</code> khi App và App Extension (Widget, Notification) dùng chung, tránh duplicate symbols</li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Nửa trên của <code>Package.swift</code> nói package này là ai và xuất ra những gì.</p>
+    <p>Dòng đầu tiên, comment <code>swift-tools-version</code>, là bắt buộc và phải nằm ở dòng đầu. Nó quy định phiên bản Swift Package Manager và bộ API <code>PackageDescription</code> được phép dùng, đồng thời xác định Swift language mode mặc định cho package. Nhớ lại Part 2: muốn dùng access level <code>package</code> thì tools version phải từ 5.9.</p>
+    <p><code>name</code> là tên package. <code>defaultLocalization</code> là ngôn ngữ mặc định, ví dụ "en" hay "vi"; bắt buộc phải có nếu target chứa file <code>.lproj</code> hay <code>Localizable.xcstrings</code>.</p>
+    <p><code>platforms</code> khai báo hệ điều hành và deployment target tối thiểu. Nếu không khai báo, SwiftPM mặc định lấy version rất cũ, rất dễ lỗi compile khi dùng API mới như SwiftUI hay async/await.</p>
+    <p><code>products</code> là cổng xuất khẩu của package: chỉ những gì khai báo ở đây mới được app target hay package khác import. Một <code>.library</code> có thể gom một hoặc nhiều target. Về <code>type</code>: thường để trống, khi đó Xcode và SwiftPM tự chọn, đa số là static để app khởi động nhanh. Chỉ dùng <code>.dynamic</code> khi cần chia sẻ cùng một framework cho cả app và app extension như Widget hay Notification Extension, để tránh duplicate symbols.</p>
+  </aside>
+</section>
+
+<!-- 4.2 dependencies and targets -->
+<section class="l-code is-dense" data-section="Part 4 · Package.swift" data-footer="off">
+  <header class="s-head">
+    <p class="eyebrow">Package.swift · bottom half</p>
+    <h2>The bottom half says what it needs and which folders become modules.</h2>
+  </header>
+  <div class="s-body">
+    <div class="cols is-wide-left is-top">
+      <div class="col">
+<pre><code class="swift" data-trim>
+    dependencies: [
+        .package(url: "https://github.com/Alamofire/Alamofire",
+                 from: "5.8.0"),
+        .package(path: "../SharedModels")
+    ],
+    targets: [
+        .target(name: "NetworkKit", dependencies: [
+            .product(name: "Alamofire", package: "Alamofire"),
+            .product(name: "SharedModels",
+                     package: "SharedModels")
+        ]),
+        .target(name: "DesignSystem",
+                resources: [.process("Resources")]),
+        .testTarget(name: "NetworkKitTests",
+                    dependencies: ["NetworkKit"])
+    ]
+)
+</code></pre>
+      </div>
+      <div class="col">
+        <ul class="points is-sub">
+          <li><b>Remote:</b> <code>from: "5.8.0"</code> means up to the next major. Also <code>.exact("5.8.1")</code>, <code>branch: "main"</code>.</li>
+          <li><b>Local:</b> <code>.package(path:)</code> for a package next door.</li>
+          <li><b>In a target:</b> <code>"NetworkKit"</code> names a target in this package; <code>.product(name:package:)</code> names one from another package.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 2 phút</li>
+      <li><code>dependencies</code>: package bên ngoài; remote Git hoặc local path</li>
+      <li><code>from: "5.8.0"</code> = <code>.upToNextMajor</code>; ngoài ra <code>.exact</code>, <code>branch:</code></li>
+      <li><code>targets</code>: mỗi <code>.target</code> là một module thực thụ</li>
+      <li>Dependency trong target: string cho target cùng package, <code>.product(name:package:)</code> cho package ngoài</li>
+      <li>Bản đầy đủ trong Notion có thêm <code>path:</code> và <code>swiftSettings</code> (bật strict concurrency)</li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Nửa dưới nói package cần những gì và folder nào trở thành module.</p>
+    <p><code>dependencies</code> là danh sách các package bên ngoài. Với Git remote, <code>from: "5.8.0"</code> nghĩa là lên tới trước major tiếp theo, tức mọi bản 5.x từ 5.8.0, tương đương <code>.upToNextMajor</code>. Muốn khoá cứng thì <code>.exact("5.8.1")</code>, hoặc theo nhánh với <code>branch: "main"</code>. Package local trên máy thì dùng <code>.package(path:)</code>.</p>
+    <p><code>targets</code>: mỗi <code>.target</code> tương ứng một module thực thụ. Trong <code>dependencies</code> của một target, trỏ tới target cùng package thì chỉ cần string, ví dụ <code>"NetworkKit"</code>; trỏ tới product của package ngoài thì dùng <code>.product(name:package:)</code>.</p>
+    <p>Bản đầy đủ trong trang Notion có thêm <code>path: "Sources/NetworkKit"</code> và <code>swiftSettings</code> để bật kiểm tra concurrency chặt hơn; mình bỏ cho vừa slide. Slide sau là các loại target và các tham số còn lại.</p>
+  </aside>
+</section>
+
+<!-- 4.3 targets -->
+<section class="l-table" data-section="Part 4 · Package.swift">
+  <header class="s-head">
+    <p class="eyebrow">targets</p>
+    <h2>Every target is one module. The kinds and the options you'll meet.</h2>
+  </header>
+  <div class="s-body">
+    <table class="tbl is-compact">
+      <thead>
+        <tr><th>Write</th><th>Means</th><th>Default folder / note</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>.target</code></td><td>A normal code module</td><td><code>Sources/&lt;TargetName&gt;/</code>, or <code>path:</code></td></tr>
+        <tr><td><code>.testTarget</code></td><td>A unit test module</td><td><code>Tests/&lt;TargetName&gt;/</code>; <code>@testable import</code> reaches <code>internal</code></td></tr>
+        <tr><td><code>.binaryTarget</code></td><td>A prebuilt <code>.xcframework</code></td><td>Closed-source SDKs</td></tr>
+        <tr><td><code>resources: [.process(…)]</code></td><td>Optimised: <code>.xcassets</code>, <code>.xib</code>, strings</td><td>Read with <code>Bundle.module</code></td></tr>
+        <tr><td><code>resources: [.copy(…)]</code></td><td>Copied as is, folder structure kept</td><td>Read with <code>Bundle.module</code></td></tr>
+        <tr><td><code>swiftSettings</code></td><td>Compiler flags for this target only</td><td>E.g. stricter concurrency checks</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 1,5 phút</li>
+      <li><code>.target</code>: module code thường, mặc định <code>Sources/&lt;TargetName&gt;/</code></li>
+      <li><code>.testTarget</code>: <code>Tests/&lt;TargetName&gt;/</code>; <code>@testable import</code> thấy cả <code>internal</code></li>
+      <li><code>.binaryTarget</code>: <code>.xcframework</code> có sẵn</li>
+      <li><code>resources</code>: <code>.process</code> tối ưu, <code>.copy</code> giữ nguyên; truy cập qua <code>Bundle.module</code></li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Mỗi target là một module. Có ba loại hay gặp.</p>
+    <p><code>.target</code> là module code bình thường, mặc định tìm code ở <code>Sources/</code> cộng tên target, hoặc chỉ định bằng <code>path</code>. <code>.testTarget</code> là module unit test, mặc định ở <code>Tests/</code> cộng tên target; trong test có thể viết <code>@testable import</code> để truy cập cả những thành phần <code>internal</code> của module cần test. <code>.binaryTarget</code> dùng để đóng gói một <code>.xcframework</code> có sẵn, ví dụ SDK closed-source.</p>
+    <p>Về resource: <code>.process</code> để SwiftPM và Xcode xử lý tối ưu, compile <code>.xcassets</code>, <code>.xib</code>, localization. <code>.copy</code> giữ nguyên cấu trúc file gốc. Cả hai đều đọc trong code qua <code>Bundle.module</code>, không phải <code>Bundle.main</code>; đây là lỗi hay gặp khi chuyển asset từ app vào package.</p>
+    <p><code>swiftSettings</code> là cờ compiler riêng cho từng target, ví dụ bật kiểm tra concurrency chặt hơn.</p>
+  </aside>
+</section>
+
+<!-- 4.4 which Package.swift -->
+<section class="l-figure is-stacked" data-section="Part 4 · Package.swift">
+  <header class="s-head">
+    <p class="eyebrow">which Package.swift does Xcode read?</p>
+    <h2>Xcode doesn't search for Package.swift. It follows the dependency graph.</h2>
+  </header>
+  <div class="s-body">
+    <div class="fig-row">
+      <figure class="fig">
+        <svg class="dg dg-anim" viewBox="-4 0 1128 216" data-loop="5.5" role="img" aria-label="project.yml goes through XcodeGen to the Xcode project; SwiftPM reads the Package.swift of the packages the app target uses, and swiftc builds the modules. Of four packages on disk, two are used, one only if another package needs it, and one is never read.">
+          <path class="wire" d="M190 55H928"/>
+          <path class="wire" d="M791 90V120M420 120H820M420 120V150M620 120V150"/>
+          <path class="wire wire-soft" d="M820 120V150"/>
+          <path id="pl-rail" class="rail" d="M95 55H1023"/>
+          <path id="pl-d1" class="rail" d="M791 90V120H420V150"/>
+          <path id="pl-d2" class="rail" d="M791 90V120H620V150"/>
+          <circle class="pkt" r="7" data-along="#pl-rail" data-at="0.3" data-dur="3.4"/>
+          <circle class="pkt pkt-ok" r="7" data-along="#pl-d1" data-at="2.6" data-dur="0.8"/>
+          <circle class="pkt pkt-ok" r="7" data-along="#pl-d2" data-at="2.6" data-dur="0.8"/>
+
+          <rect class="box" x="0" y="20" width="190" height="70" rx="12"/>
+          <text x="95" y="51" class="t-mono t-mid">project.yml</text>
+          <text x="95" y="75" class="t-small t-muted t-mid">packages, targets</text>
+          <rect class="box" x="232" y="20" width="190" height="70" rx="12"/>
+          <text x="327" y="51" class="t-mono t-mid">XcodeGen</text>
+          <text x="327" y="75" class="t-small t-muted t-mid">generates</text>
+          <rect class="box" x="464" y="20" width="190" height="70" rx="12"/>
+          <text x="559" y="51" class="t-mono t-mid">.xcodeproj</text>
+          <text x="559" y="75" class="t-small t-muted t-mid">app target + deps</text>
+          <rect class="box box-req" x="696" y="20" width="190" height="70" rx="12"/>
+          <text x="791" y="51" class="t-mono t-mid">SwiftPM</text>
+          <text x="791" y="75" class="t-small t-muted t-mid">reads Package.swift</text>
+          <rect class="box box-app" x="928" y="20" width="190" height="70" rx="12"/>
+          <text x="1023" y="51" class="t-mono t-mid">swiftc</text>
+          <text x="1023" y="75" class="t-small t-muted t-mid">modules, in order</text>
+
+          <text x="0" y="176" class="t-mono t-muted">Packages/</text>
+          <text x="0" y="198" class="t-small t-muted">4 × Package.swift</text>
+          <rect class="box box-ok" x="330" y="150" width="180" height="56" rx="10"/>
+          <text x="420" y="176" class="t-mono t-mid">MindFitKit</text>
+          <text x="420" y="196" class="t-small t-muted t-mid">used by the app</text>
+          <rect class="box box-ok" x="530" y="150" width="180" height="56" rx="10"/>
+          <text x="620" y="176" class="t-mono t-mid">DesignSystem</text>
+          <text x="620" y="196" class="t-small t-muted t-mid">used by the app</text>
+          <rect class="box" x="730" y="150" width="180" height="56" rx="10"/>
+          <text x="820" y="176" class="t-mono t-mid">NetworkKit</text>
+          <text x="820" y="196" class="t-small t-muted t-mid">only if one needs it</text>
+          <rect class="box-ghost" x="930" y="150" width="180" height="56" rx="10"/>
+          <text x="1020" y="176" class="t-mono t-mid t-muted">AnalyticsKit</text>
+          <text x="1020" y="196" class="t-small t-muted t-mid">never referenced</text>
+        </svg>
+      </figure>
+      <ul class="points is-sub">
+        <li><code>project.yml</code> declares packages; each target picks the ones it uses</li>
+        <li>SwiftPM resolves only packages in the graph: used directly, or by another package</li>
+        <li>A <code>Package.swift</code> nothing references is never read</li>
+        <li>XcodeGen makes the project, SwiftPM resolves packages, swiftc compiles</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 2 phút</li>
+      <li>Câu hỏi: có nhiều <code>Package.swift</code> rải rác, Xcode biết đọc file nào?</li>
+      <li>Trả lời: Xcode không tự tìm; nó biết qua cấu hình project</li>
+      <li>Ví dụ MindFit: <code>project.yml</code> khai báo 3 package, target <code>MindFit</code> dùng 2 (<code>MindFitKit</code>, <code>DesignSystem</code>)</li>
+      <li><code>NetworkKit</code> khai báo nhưng target không dùng trực tiếp; chỉ vào đồ thị nếu package khác cần</li>
+      <li>Ba thành phần: XcodeGen, SwiftPM, Swift compiler</li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Câu hỏi đầu tiên hay gặp: trong dự án có nhiều file <code>Package.swift</code> nằm rải rác, vậy khi build app, Xcode biết phải đọc file nào? Câu trả lời: Xcode không tự động tìm tất cả <code>Package.swift</code> trong dự án. Nó biết package nào cần dùng thông qua cấu hình của project.</p>
+    <p>Lấy MindFit làm ví dụ. <code>project.yml</code> khai báo ba package nội bộ trong mục <code>packages</code>: <code>MindFitKit</code>, <code>DesignSystem</code>, <code>NetworkKit</code>. Nhưng khai báo package chưa có nghĩa là target nào cũng dùng. Target <code>MindFit</code> chỉ khai báo dependency vào <code>MindFitKit</code> và <code>DesignSystem</code>. <code>NetworkKit</code> được khai báo nhưng target này không dùng trực tiếp.</p>
+    <p>Giả sử thư mục <code>Packages</code> có bốn <code>Package.swift</code>. Xcode không build cả bốn chỉ vì chúng tồn tại. Nó đi theo đồ thị phụ thuộc: package nào target dùng thì vào quá trình resolve; package nào là dependency của một package khác cũng vào đồ thị; rồi các target cần thiết được build theo thứ tự phụ thuộc. Package không ai tham chiếu thì không bao giờ được đọc.</p>
+    <p>Và phân biệt ba thành phần làm ba việc khác nhau: XcodeGen đọc <code>project.yml</code> và tạo Xcode project; SwiftPM đọc <code>Package.swift</code>, quản lý package và dependency; Swift compiler biên dịch mã nguồn.</p>
+  </aside>
+</section>
+
+<!-- 4.5 project.yml vs Package.swift -->
+<section class="l-table" data-section="Part 4 · Package.swift">
+  <header class="s-head">
+    <p class="eyebrow">project.yml vs Package.swift</p>
+    <h2>project.yml builds the app's shell. Package.swift organises the code inside.</h2>
+  </header>
+  <div class="s-body">
+    <table class="tbl is-compact">
+      <thead>
+        <tr><th></th><th>project.yml</th><th>Package.swift</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Read by</td><td>XcodeGen, which writes <code>Wanderfit.xcodeproj</code></td><td>Swift Package Manager</td></tr>
+        <tr><td>Manages</td><td>The app: app target, Widget extension, app tests, bundle ID, signing, <code>Info.plist</code>, entitlements, Debug / ReleaseDev / Release, build scripts</td><td>The code: modules such as <code>AppCore</code>, <code>AppData</code>, <code>MapFeature</code>, <code>AppMain</code>, and their test targets</td></tr>
+        <tr><td>Knows about the other</td><td>Embeds <code>WanderfitKit</code> and links its modules into the app</td><td>Knows nothing of bundle IDs, signing, <code>Info.plist</code> or Dev / Prod</td></tr>
+        <tr><td>Touch it when</td><td>App settings change, an extension or a build script is added, signing or environments change</td><td>A module is added (<code>sx feature add</code>) or who may import whom changes</td></tr>
+      </tbody>
+    </table>
+    <p class="caption"><b>The chain:</b> <code>project.yml</code> makes <code>Wanderfit.app</code> → it embeds <code>WanderfitKit</code> → its <code>Package.swift</code> declares 14 modules.</p>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 1,5 phút</li>
+      <li>Một câu: <code>project.yml</code> quản lý "cái vỏ App iOS"; <code>Package.swift</code> quản lý "ruột code bên trong"</li>
+      <li>Đọc bảng theo hàng: ai đọc, quản lý gì, biết gì về nhau, khi nào đụng tới</li>
+      <li>Hai file nối nhau ở <code>project.yml</code>: mục <code>packages</code> (dòng 69–73) và dependency của target <code>Wanderfit</code> (dòng 140–142)</li>
+      <li>Luồng: <code>project.yml</code> → <code>WanderfitKit</code> → 14 module</li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Câu hỏi thứ hai: <code>project.yml</code> và <code>Package.swift</code> khác nhau thế nào? Một câu ngắn gọn: <code>project.yml</code> quản lý cái vỏ app iOS, sinh ra <code>Wanderfit.xcodeproj</code>; <code>Package.swift</code> quản lý ruột code bên trong, chia code thành các Swift module trong <code>WanderfitKit</code>.</p>
+    <p><code>project.yml</code> do XcodeGen đọc, và quản lý ở cấp ứng dụng: app target, Widget extension, app tests, bundle ID, signing, <code>Info.plist</code>, entitlements, các build config Debug, ReleaseDev, Release, và build script. <code>Package.swift</code> do SwiftPM đọc, quản lý ở cấp module code: <code>AppCore</code>, <code>AppData</code>, các feature, <code>AppMain</code> và test target tương ứng.</p>
+    <p>Về việc biết nhau: <code>project.yml</code> nhúng <code>WanderfitKit</code> vào và link các module của nó vào app target. <code>Package.swift</code> thì hoàn toàn không biết bundle ID, signing, <code>Info.plist</code> hay môi trường Dev, Prod là gì.</p>
+    <p>Khi nào đụng tới: đổi cấu hình app, thêm extension, thêm build script, đổi signing hay môi trường thì sửa <code>project.yml</code>. Thêm module mới bằng <code>sx feature add</code>, hoặc đổi quyền import giữa các module, thì là <code>Package.swift</code>.</p>
+    <p>Hai file nối với nhau ở <code>project.yml</code>: mục <code>packages</code> khai báo <code>WanderfitKit</code> với <code>path: Packages/WanderfitKit</code>, khoảng dòng 69 đến 73; và target <code>Wanderfit</code> khai báo dependency vào các product của <code>WanderfitKit</code>, khoảng dòng 140 đến 142. Tóm lại luồng đi từ ngoài vào trong: <code>project.yml</code> tạo app, nhúng <code>WanderfitKit</code>, và <code>Package.swift</code> của nó chứa 14 module.</p>
+  </aside>
+</section>
+
+<!-- 4.6 targets and products, twice -->
+<section class="l-code is-dense" data-section="Part 4 · Package.swift" data-footer="off">
+  <header class="s-head">
+    <p class="eyebrow">targets and products, in both files</p>
+    <h2>Package.swift produces products. project.yml consumes them.</h2>
+  </header>
+  <div class="s-body">
+    <div class="cols is-top">
+      <div class="col">
+        <p class="code-title">Package.swift · the warehouse</p>
+<pre><code class="swift" data-trim>
+targets: [
+    .target(name: "MapFeature",
+            path: "Sources/Features/Map"),
+],
+products: [
+    .library(name: "MapFeature",
+             targets: ["MapFeature"]),
+]
+</code></pre>
+        <p class="caption"><b><code>targets</code> are modules:</b> which folder, what they depend on. <b><code>products</code></b> are what's for sale.</p>
+      </div>
+      <div class="col">
+        <p class="code-title">project.yml · the assembly line</p>
+<pre><code class="yaml" data-trim>
+targets:
+  Wanderfit:               # the iOS app
+    type: application
+    dependencies:
+      - package: WanderfitKit
+        products: [AppCore, AppData, MapFeature]
+      - package: library-swift
+        product: SXNetworkLive
+</code></pre>
+        <p class="caption"><b><code>targets</code> are bundles that run:</b> the <code>.app</code>, unit-test bundles. <b><code>products</code></b> picks what to link in.</p>
+      </div>
+    </div>
+    <div class="callout">
+      <svg class="icon"><use href="#i-box"/></svg>
+      <span><b>Same words, opposite sides.</b> A library can't run on an iPhone. The app can't exist without parts. One side makes, the other assembles.</span>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 2 phút</li>
+      <li>Dễ nhầm vì cùng chữ <code>target</code>, <code>product</code></li>
+      <li><code>Package.swift</code> = nhà cung cấp (xuất khẩu): <code>targets</code> định nghĩa module, <code>products</code> khai báo hàng xuất</li>
+      <li><code>project.yml</code> = người tiêu dùng (nhập khẩu): <code>targets</code> là bundle chạy được (<code>application</code>, <code>bundle.unit-test</code>), <code>products</code> dưới <code>dependencies</code> là chọn nhập</li>
+      <li>Hình dung: kho linh kiện vs xưởng lắp ráp</li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Câu hỏi thứ ba: vì sao cả <code>project.yml</code> và <code>Package.swift</code> đều có <code>targets</code> và <code>products</code>? Chỗ này rất dễ nhầm vì dùng chung chữ, nhưng một bên là nhà cung cấp, xuất khẩu, còn một bên là người tiêu dùng, nhập khẩu.</p>
+    <p>Bên trong <code>Package.swift</code> là định nghĩa và xuất khẩu. <code>WanderfitKit</code> là thư viện, không tự chạy thành app trên iPhone được. <code>targets</code> ở đây định nghĩa code của module nằm ở folder nào, cần dùng gì, ví dụ tạo module <code>MapFeature</code> từ <code>Sources/Features/Map</code>. <code>products</code> khai báo "tôi có những món này sẵn sàng xuất ra cho người khác dùng".</p>
+    <p>Bên trong <code>project.yml</code> là nhập khẩu và đóng gói thành app. <code>targets</code> ở đây không phải module thư viện mà là các bundle chạy được: <code>Wanderfit</code> với <code>type: application</code> là cái app cài lên iPhone và nộp lên App Store, <code>WanderfitTests</code> là bundle unit test. Còn <code>products</code> nằm dưới <code>dependencies</code> của target không phải tạo product mới, mà là chọn nhập, tức link, các product mà <code>Package.swift</code> đã xuất khẩu vào app. Ví dụ cũng nhập từng món từ package <code>library-swift</code>, như <code>SXNetworkLive</code>.</p>
+    <p>Hình dung cho dễ nhớ: <code>Package.swift</code> là kho linh kiện, <code>targets</code> là nơi lắp linh kiện, <code>products</code> là danh mục hàng bán ra. <code>project.yml</code> là xưởng lắp ráp ra cái app hoàn chỉnh, mua các product từ kho <code>WanderfitKit</code> và <code>library-swift</code> về gắn vào app.</p>
+  </aside>
+</section>
