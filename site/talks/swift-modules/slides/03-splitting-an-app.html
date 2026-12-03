@@ -3,7 +3,7 @@
 <!-- 3.0 part divider -->
 <section class="l-part" data-section="Part 3 · Splitting an iOS app">
   <div class="s-body">
-    <p class="part-num">part 3 · 15 min</p>
+    <p class="part-num">part 3 · 5 min</p>
     <h1>Splitting an iOS app into modules</h1>
     <div class="chips">
       <span class="chip">three rules</span>
@@ -71,9 +71,9 @@
       </figure>
       <div class="col">
         <ol class="steps">
-          <li>One-way graph: if A imports B, B never imports A</li>
-          <li>Upper layers know lower ones; <code>AppCore</code> never knows a feature</li>
-          <li>Features don't import each other; <code>AppMain</code> or an interface connects them</li>
+          <li><b style="color: var(--c-ok)">One-way graph:</b> if A imports B, B <b style="color: var(--c-error)">never</b> imports A</li>
+          <li><b style="color: var(--c-app)">Upper layers know lower ones;</b> <code>AppCore</code> never knows a feature</li>
+          <li>Features <b style="color: var(--c-error)">don't import each other</b>; <code>AppMain</code> or an interface connects them</li>
         </ol>
       </div>
     </div>
@@ -112,12 +112,12 @@
       <div class="card is-lit">
         <span class="card-kicker">2 · by feature (vertical)</span>
         <h3>One module per flow</h3>
-        <p><code>AuthFeature</code>, <code>MapFeature</code>, <code>CheckoutFeature</code>. Fewer merge conflicts, one feature rebuilt per change, a small preview app per feature.</p>
+        <p><code>AccountFeature</code>, <code>MapFeature</code>, <code>PaywallFeature</code>. Fewer merge conflicts, one feature rebuilt per change, a small preview app per feature.</p>
       </div>
       <div class="card">
         <span class="card-kicker">3 · interface + implementation</span>
         <h3>A contract others import</h3>
-        <p><code>CheckoutInterface</code> holds protocols; <code>CheckoutFeature</code> holds the code. For large apps.</p>
+        <p><code>SXAuth</code> holds protocols; <code>SXAuthLive</code> holds the SDK code. Same for <code>AppCore</code> and <code>AppData</code>.</p>
       </div>
       <div class="card">
         <span class="card-kicker">4 · testing</span>
@@ -139,7 +139,7 @@
     <h4>Full note</h4>
     <p>Có bốn chiến lược chia module, và source iOS template của mình đang áp dụng cả bốn cùng lúc.</p>
     <p>Một, chia theo tầng kỹ thuật, hay chiều ngang. Tách trước những phần ít thay đổi và được dùng chung nhiều: <code>DesignSystem</code> với màu, font, button, component; <code>Networking</code> với HTTP client, interceptor, map lỗi; <code>Storage</code> với Keychain, UserDefaults, SwiftData; <code>Analytics</code> bọc phần tracking.</p>
-    <p>Hai, chia theo tính năng, hay chiều dọc: mỗi luồng nghiệp vụ hay màn hình lớn là một module. Đây là giá trị lớn nhất cho team. Người làm Map và người làm Checkout làm độc lập, ít merge conflict. Sửa <code>MapFeature</code> chỉ build lại <code>MapFeature</code>, không build lại tám feature còn lại. Và có thể tạo một sample app nhỏ chỉ nhúng <code>MapFeature</code> để chạy thử UI trong vài giây thay vì build cả app.</p>
+    <p>Hai, chia theo tính năng, hay chiều dọc: mỗi luồng nghiệp vụ hay màn hình lớn là một module. Đây là giá trị lớn nhất cho team. Người làm Map và người làm Paywall làm độc lập, ít merge conflict. Sửa <code>MapFeature</code> chỉ build lại <code>MapFeature</code>, không build lại tám feature còn lại. Và có thể tạo một sample app nhỏ chỉ nhúng <code>MapFeature</code> để chạy thử UI trong vài giây thay vì build cả app.</p>
     <p>Ba, tách interface và implementation, dành cho app lớn. Mình sẽ đi kỹ ở bốn slide tiếp theo.</p>
     <p>Bốn, tách một module riêng cho testing, ví dụ <code>AppTesting</code>, chứa dữ liệu giả như <code>MockUser</code>, <code>InMemoryRepository</code>, phục vụ cho <code>#Preview</code> của SwiftUI và unit test của mọi feature, để không phải viết lại mock ở từng test target.</p>
   </aside>
@@ -149,19 +149,19 @@
 <section class="l-code" data-section="Part 3 · Splitting an iOS app">
   <header class="s-head">
     <p class="eyebrow">interface vs implementation · the problem</p>
-    <h2>Home imports Checkout directly. Three problems follow.</h2>
+    <h2>Map imports Paywall directly. Three problems follow.</h2>
   </header>
   <div class="s-body">
     <div class="cols is-top">
       <div class="col">
 <pre><code class="swift" data-trim>
-// module HomeFeature
-import CheckoutFeature      // the problem
+// module MapFeature
+import PaywallFeature       // the problem
 
-struct HomeView: View {
+struct MapView: View {
     var body: some View {
-        Button("Buy Pro") {
-            open(CheckoutView())
+        Button("Go Pro") {
+            open(PaywallView())
         }
     }
 }
@@ -169,9 +169,9 @@ struct HomeView: View {
       </div>
       <div class="col">
         <ul class="points is-sub is-bad">
-          <li><b>Slow chain:</b> Checkout is heavy (30 files, a payment SDK). One line changed there and Home rebuilds too.</li>
-          <li><b>Cycles:</b> after paying, Checkout wants to open a Home screen. Two modules import each other: won't build.</li>
-          <li><b>Hard to test:</b> Home's unit tests must build Checkout and its SDK.</li>
+          <li><b>Slow chain:</b> Paywall is heavy (UI + RevenueCat SDK). One line changed there and Map rebuilds too.</li>
+          <li><b>Cycles:</b> after buying, Paywall wants to open a Map screen. Two modules import each other: won't build.</li>
+          <li><b>Hard to test:</b> Map's unit tests must build Paywall and its SDK.</li>
         </ul>
       </div>
     </div>
@@ -179,16 +179,12 @@ struct HomeView: View {
   <aside class="notes">
     <h4>Dàn ý</h4>
     <ul>
-      <li>⏱ 1,5 phút</li>
-      <li>Tình huống: nút "Mua gói Pro" ở Home mở <code>CheckoutView</code> của <code>CheckoutFeature</code></li>
-      <li>Vấn đề nằm ở dòng <code>import CheckoutFeature</code></li>
-      <li>1. Build chậm dây chuyền; 2. dễ phụ thuộc vòng tròn; 3. khó test</li>
+      <li>⏱ 45 giây</li>
+      <li>Tình huống: nút "Go Pro" ở <code>MapFeature</code> mở <code>PaywallView</code> của <code>PaywallFeature</code></li>
+      <li>Vấn đề nằm ở dòng <code>import PaywallFeature</code>: build chậm dây chuyền, dễ vòng tròn, khó test</li>
     </ul>
     <h4>Full note</h4>
-    <p>Đây là vấn đề khi chưa tách. <code>HomeFeature</code> có nút "Mua gói Pro" cần mở <code>CheckoutView</code> nằm trong <code>CheckoutFeature</code>. Cách nhanh nhất là <code>import CheckoutFeature</code> thẳng vào Home. Và vấn đề nằm chính ở dòng đó.</p>
-    <p>Ba rắc rối xảy ra ngay. Một, build chậm dây chuyền: <code>CheckoutFeature</code> rất nặng, ba chục file UI, view model, SDK thanh toán. Chỉ cần ai sửa một dòng UI bên Checkout, Xcode phải build lại luôn cả Home.</p>
-    <p>Hai, dễ bị phụ thuộc vòng tròn: nếu Checkout sau khi mua xong lại cần mở một màn hình của Home, hai module import qua lại nhau và lỗi compile ngay.</p>
-    <p>Ba, khó test: muốn chạy unit test cho Home thì bị ép build kèm cả Checkout và đống SDK thanh toán của nó.</p>
+    <p>Giả sử <code>MapFeature</code> có nút nâng cấp cần mở <code>PaywallView</code> nằm trong <code>PaywallFeature</code>. Nếu viết thẳng <code>import PaywallFeature</code>: sửa một dòng bên Paywall là Map phải build lại; hai bên gọi nhau thì lỗi vòng tròn; test Map lại phải build cả Paywall và SDK thanh toán.</p>
   </aside>
 </section>
 
@@ -196,58 +192,54 @@ struct HomeView: View {
 <section class="l-code is-dense" data-section="Part 3 · Splitting an iOS app">
   <header class="s-head">
     <p class="eyebrow">interface vs implementation · the fix</p>
-    <h2>Split Checkout in two: a tiny contract and the real thing.</h2>
+    <h2>Split Paywall in two: a tiny contract and the real thing.</h2>
   </header>
   <div class="s-body">
     <div class="cols is-wide-right is-top">
       <div class="col">
-        <p class="code-title">CheckoutInterface: 1–2 files</p>
+        <p class="code-title">PaywallInterface: 1–2 files</p>
 <pre><code class="swift" data-trim>
-// module CheckoutInterface
+// module PaywallInterface
 import SwiftUI
 
-public protocol CheckoutBuilding {
-    func makeCheckoutView(
-        productID: String
+public protocol PaywallBuilding {
+    func makePaywallView(
+        placement: String
     ) -> AnyView
 }
 </code></pre>
         <p class="caption"><b>Protocols only.</b> Almost never edited.</p>
       </div>
       <div class="col">
-        <p class="code-title">CheckoutFeature: all the UI and logic</p>
+        <p class="code-title">PaywallFeature: all the UI and logic</p>
 <pre><code class="swift" data-trim>
-// module CheckoutFeature
+// module PaywallFeature
 import SwiftUI
-import CheckoutInterface
+import PaywallInterface
 
-public struct CheckoutBuilder: CheckoutBuilding {
+public struct PaywallBuilder: PaywallBuilding {
     public init() {}
 
-    public func makeCheckoutView(
-        productID: String
+    public func makePaywallView(
+        placement: String
     ) -> AnyView {
-        AnyView(CheckoutView(productID: productID))
+        AnyView(PaywallView(placement: placement))
     }
 }
 </code></pre>
-        <p class="caption"><b><code>CheckoutView</code> stays internal.</b> Only the builder is public.</p>
+        <p class="caption"><b><code>PaywallView</code> stays internal.</b> Only the builder is public.</p>
       </div>
     </div>
   </div>
   <aside class="notes">
     <h4>Dàn ý</h4>
     <ul>
-      <li>⏱ 1,5 phút</li>
-      <li>Tách Checkout thành 2 module</li>
-      <li><code>CheckoutInterface</code>: cực nhẹ, chỉ protocol (bản hợp đồng), hầu như không bao giờ sửa</li>
-      <li><code>CheckoutFeature</code>: nặng, toàn bộ UI + logic, implement protocol</li>
-      <li><code>CheckoutView</code> vẫn internal; chỉ <code>CheckoutBuilder</code> public</li>
+      <li>⏱ 45 giây</li>
+      <li>Tách Paywall thành <code>PaywallInterface</code> (nhẹ, chỉ protocol) và <code>PaywallFeature</code> (UI + logic)</li>
+      <li><code>PaywallView</code> vẫn internal; chỉ <code>PaywallBuilder</code> public</li>
     </ul>
     <h4>Full note</h4>
-    <p>Giải pháp của chiến lược 3: tách Checkout ra làm hai module.</p>
-    <p>Bên trái là <code>CheckoutInterface</code>: cực nhẹ, chỉ một hai file, và hầu như không bao giờ sửa. Nó chỉ chứa protocol, tức bản hợp đồng: "ai muốn mở checkout thì đưa productID, nhận lại một view".</p>
-    <p>Bên phải là <code>CheckoutFeature</code>: nặng, chứa toàn bộ UI và logic. Nó import <code>CheckoutInterface</code> và implement protocol đó bằng <code>CheckoutBuilder</code>. Để ý <code>CheckoutView</code> vẫn là <code>internal</code> bên trong module, chỉ có builder là <code>public</code>. Bên ngoài không cần biết màn hình checkout được dựng thế nào.</p>
+    <p>Cách giải quyết: tách thành hai module. <code>PaywallInterface</code> cực nhẹ, chỉ chứa protocol. <code>PaywallFeature</code> chứa toàn bộ UI và logic, implement protocol đó. <code>PaywallView</code> vẫn là <code>internal</code> bên trong module.</p>
   </aside>
 </section>
 
@@ -255,28 +247,28 @@ public struct CheckoutBuilder: CheckoutBuilding {
 <section class="l-code is-dense" data-section="Part 3 · Splitting an iOS app" data-footer="off">
   <header class="s-head">
     <p class="eyebrow">interface vs implementation · wiring</p>
-    <h2>Home knows only the protocol. The app target joins the two.</h2>
+    <h2>Map knows only the protocol. The app target joins the two.</h2>
   </header>
   <div class="s-body">
     <div class="cols is-wide-left is-top">
       <div class="col">
-        <p class="code-title">HomeFeature</p>
+        <p class="code-title">MapFeature</p>
 <pre><code class="swift" data-trim>
-// module HomeFeature
+// module MapFeature
 import SwiftUI
-import CheckoutInterface    // not CheckoutFeature
+import PaywallInterface     // not PaywallFeature
 
-public struct HomeView: View {
-    private let checkoutBuilder: any CheckoutBuilding
+public struct MapView: View {
+    private let paywallBuilder: any PaywallBuilding
 
-    public init(checkoutBuilder: any CheckoutBuilding) {
-        self.checkoutBuilder = checkoutBuilder
+    public init(paywallBuilder: any PaywallBuilding) {
+        self.paywallBuilder = paywallBuilder
     }
 
     public var body: some View {
-        Button("Buy Pro") {
-            let screen = checkoutBuilder
-                .makeCheckoutView(productID: "pro_yearly")
+        Button("Go Pro") {
+            let screen = paywallBuilder
+                .makePaywallView(placement: "map")
             // push screen
         }
     }
@@ -286,31 +278,28 @@ public struct HomeView: View {
       <div class="col">
         <p class="code-title">App target · CompositionRoot</p>
 <pre><code class="swift" data-trim>
-import HomeFeature
-import CheckoutFeature
+import MapFeature
+import PaywallFeature
 
-let homeView = HomeView(
-    checkoutBuilder: CheckoutBuilder()
+let mapView = MapView(
+    paywallBuilder: PaywallBuilder()
 )
 </code></pre>
         <p class="caption"><b>The only place that imports both.</b></p>
-        <p class="caption"><b>In tests</b>, pass a <code>MockCheckoutBuilder</code> instead. <code>CheckoutFeature</code> is never built.</p>
+        <p class="caption"><b>In tests</b>, pass a <code>MockPaywallBuilder</code> instead. <code>PaywallFeature</code> is never built.</p>
       </div>
     </div>
   </div>
   <aside class="notes">
     <h4>Dàn ý</h4>
     <ul>
-      <li>⏱ 1,5 phút</li>
-      <li><code>HomeFeature</code> chỉ import <code>CheckoutInterface</code>, không biết <code>CheckoutFeature</code> tồn tại</li>
-      <li>Nhận <code>any CheckoutBuilding</code> qua init (dependency injection)</li>
-      <li>App target (CompositionRoot) là nơi duy nhất biết cả hai, nối lại bằng <code>CheckoutBuilder()</code></li>
-      <li>Test Home: truyền mock</li>
+      <li>⏱ 45 giây</li>
+      <li><code>MapFeature</code> chỉ import <code>PaywallInterface</code>, nhận <code>any PaywallBuilding</code> qua init</li>
+      <li><code>CompositionRoot</code> nối cả hai bằng <code>PaywallBuilder()</code></li>
+      <li>Test Map: truyền <code>MockPaywallBuilder</code>, không cần build <code>PaywallFeature</code></li>
     </ul>
     <h4>Full note</h4>
-    <p>Giờ <code>HomeFeature</code> chỉ import <code>CheckoutInterface</code>. Nó hoàn toàn không biết <code>CheckoutFeature</code> tồn tại. <code>HomeView</code> nhận vào một <code>any CheckoutBuilding</code> qua init, chỉ nhận protocol. Khi bấm nút mua thì gọi <code>makeCheckoutView</code> để lấy màn hình rồi push lên.</p>
-    <p>Bên phải là app target, chỗ <code>CompositionRoot</code>. Đây là nơi duy nhất biết cả hai module, và nó nối chúng lại: tạo <code>HomeView</code> và truyền vào <code>CheckoutBuilder</code> thật.</p>
-    <p>Khi viết unit test cho Home, ta truyền vào một <code>MockCheckoutBuilder</code> tự viết, implement cùng protocol. Test của Home không cần build <code>CheckoutFeature</code> nữa.</p>
+    <p><code>MapFeature</code> chỉ import <code>PaywallInterface</code>, nhận protocol qua init. Tại <code>CompositionRoot</code> mới nối <code>PaywallBuilder()</code> thật vào. Khi test Map, chỉ cần truyền <code>MockPaywallBuilder</code>.</p>
   </aside>
 </section>
 
@@ -318,21 +307,21 @@ let homeView = HomeView(
 <section class="l-figure is-stacked" data-section="Part 3 · Splitting an iOS app">
   <header class="s-head">
     <p class="eyebrow">interface vs implementation · result</p>
-    <h2>Both arrows point at the contract, so a Checkout edit stops rebuilding Home.</h2>
+    <h2>Both arrows point at the contract, so a Paywall edit stops rebuilding Map.</h2>
   </header>
   <div class="s-body">
     <div class="fig-row">
       <figure class="fig">
-        <svg class="dg dg-anim" viewBox="0 0 900 260" role="img" aria-label="Before: HomeFeature imports CheckoutFeature, so editing Checkout rebuilds Home. After: both import CheckoutInterface, so editing CheckoutFeature does not rebuild Home.">
+        <svg class="dg dg-anim" viewBox="0 0 900 260" role="img" aria-label="Before: MapFeature imports PaywallFeature, so editing Paywall rebuilds Map. After: both import PaywallInterface, so editing PaywallFeature does not rebuild Map.">
           <g data-scene="before" data-loop="6">
             <path id="ia-b" class="wire" d="M260 125H640"/>
             <text x="450" y="112" class="t-small t-muted t-mid">import</text>
             <circle class="pkt pkt-wait" r="7" data-along="#ia-b" data-at="1" data-dur="1.2" data-rev/>
             <rect class="glow glow-wait" x="34" y="89" width="232" height="72" rx="14" data-show="2.2 5.6"/>
             <rect class="box box-app" x="40" y="95" width="220" height="60" rx="12"/>
-            <text x="150" y="131" class="t-mono t-mid">HomeFeature</text>
+            <text x="150" y="131" class="t-mono t-mid">MapFeature</text>
             <rect class="box box-app" x="640" y="95" width="240" height="60" rx="12"/>
-            <text x="760" y="131" class="t-mono t-mid">CheckoutFeature</text>
+            <text x="760" y="131" class="t-mono t-mid">PaywallFeature</text>
             <g class="tag tag-wait" data-show="0.4 5.6">
               <rect x="725" y="60" width="70" height="24" rx="12"/>
               <text x="760" y="77">edit</text>
@@ -349,11 +338,11 @@ let homeView = HomeView(
             <circle class="pkt pkt-wait" r="7" data-along="#ia-a" data-at="1" data-dur="1"/>
             <rect class="glow glow-ok" x="34" y="14" width="232" height="72" rx="14" data-show="2.2 5.6"/>
             <rect class="box box-app" x="40" y="20" width="220" height="60" rx="12"/>
-            <text x="150" y="56" class="t-mono t-mid">HomeFeature</text>
+            <text x="150" y="56" class="t-mono t-mid">MapFeature</text>
             <rect class="box box-app" x="640" y="20" width="240" height="60" rx="12"/>
-            <text x="760" y="56" class="t-mono t-mid">CheckoutFeature</text>
+            <text x="760" y="56" class="t-mono t-mid">PaywallFeature</text>
             <rect class="box" x="330" y="170" width="240" height="60" rx="12"/>
-            <text x="450" y="206" class="t-mono t-mid">CheckoutInterface</text>
+            <text x="450" y="206" class="t-mono t-mid">PaywallInterface</text>
             <text x="450" y="254" class="t-small t-muted t-mid">protocols only, rarely changes</text>
             <g class="tag tag-wait" data-show="0.4 5.6">
               <rect x="780" y="92" width="70" height="24" rx="12"/>
@@ -367,24 +356,20 @@ let homeView = HomeView(
         </svg>
       </figure>
       <ul class="points is-sub">
-        <li><b>Before:</b> Home → CheckoutFeature. Edit Checkout and Home rebuilds.</li>
-        <li class="fragment" data-scene="after"><b>After:</b> both → CheckoutInterface. Edit CheckoutFeature and Home is left alone.</li>
+        <li><b>Before:</b> Map → PaywallFeature. Edit Paywall and Map rebuilds.</li>
+        <li class="fragment" data-scene="after"><b>After:</b> both → PaywallInterface. Edit PaywallFeature and Map is left alone.</li>
       </ul>
     </div>
   </div>
   <aside class="notes">
     <h4>Dàn ý</h4>
     <ul>
-      <li>⏱ 1,5 phút, bấm next một lần để đổi sang "after"</li>
-      <li>Trước: Home → CheckoutFeature; sửa Checkout → rebuild Home</li>
-      <li>Sau: Home và CheckoutFeature cùng trỏ vào CheckoutInterface</li>
-      <li>Sửa CheckoutFeature → Interface không đổi → Home không build lại</li>
-      <li>Test Home bằng <code>MockCheckoutBuilder</code>, không build Checkout</li>
+      <li>⏱ 45 giây, bấm next để đổi sang "after"</li>
+      <li>Trước: Map → PaywallFeature; sửa Paywall → rebuild Map</li>
+      <li>Sau: Map và PaywallFeature cùng trỏ vào PaywallInterface → sửa Paywall không rebuild Map</li>
     </ul>
     <h4>Full note</h4>
-    <p>Nhìn vào hướng mũi tên import. Trước khi tách: Home trỏ thẳng vào CheckoutFeature. Animation: ai đó sửa Checkout, thay đổi lan ngược về, và Home phải build lại.</p>
-    <p>(Bấm next.) Sau khi tách: cả Home và CheckoutFeature cùng trỏ vào <code>CheckoutInterface</code>, một module nhẹ và ít đổi. Giờ sửa UI hay logic bên CheckoutFeature thì <code>CheckoutInterface</code> không đổi, nên thay đổi dừng ở đó và Home không bị build lại.</p>
-    <p>Kết quả: Home và CheckoutFeature không còn phụ thuộc nhau. Không còn nguy cơ vòng tròn. Và muốn unit test Home thì truyền mock vào, không cần build Checkout.</p>
+    <p>Trước khi tách: sửa Paywall kéo theo rebuild Map. (Bấm next.) Sau khi tách: cả hai cùng trỏ vào <code>PaywallInterface</code>, sửa <code>PaywallFeature</code> thì Map không bị build lại.</p>
   </aside>
 </section>
 
@@ -417,7 +402,7 @@ let homeView = HomeView(
         <p><code>CompositionRoot.swift</code> builds the Live types and passes them in.</p>
       </div>
     </div>
-    <p class="caption"><b>Same pattern as Checkout:</b> a light contract many modules depend on, a heavy implementation only the app target knows.</p>
+    <p class="caption"><b>Same pattern as PaywallInterface:</b> a light contract many modules depend on, a heavy implementation only the app target knows.</p>
   </div>
   <aside class="notes">
     <h4>Dàn ý</h4>
@@ -490,10 +475,10 @@ let homeView = HomeView(
       </figure>
       <div class="col">
         <ul class="points is-sub">
-          <li><b>App Shell:</b> the only place that wires in <code>AppData</code> and the <code>*Live</code> SDKs</li>
-          <li><b>App Flow:</b> tabs and routes; feature A opens feature B here</li>
-          <li><b>Features:</b> never import each other</li>
-          <li><b>Core:</b> <code>AppData</code> implements the repositories; features can't see it</li>
+          <li><b style="color: var(--c-wait)">App Shell:</b> the only place that wires in <code>AppData</code> and the <code>*Live</code> SDKs</li>
+          <li><b style="color: var(--c-app)">App Flow:</b> tabs and routes; feature A opens feature B here</li>
+          <li><b style="color: var(--c-ok)">Features:</b> never import each other</li>
+          <li><b style="color: var(--c-db)">Core:</b> <code>AppData</code> implements the repositories; features can't see it</li>
         </ul>
       </div>
     </div>
@@ -646,17 +631,17 @@ import AppMain
     <div class="cards c3">
       <div class="card">
         <span class="card-kicker">1</span>
-        <h3>Features know only AppCore and AppDesign</h3>
+        <h3>Features know only <span style="color: var(--c-ok)">AppCore</span> and <span style="color: var(--c-ok)">AppDesign</span></h3>
         <p>So each feature can be built, previewed and unit tested on its own, and fast.</p>
       </div>
       <div class="card">
         <span class="card-kicker">2</span>
-        <h3>Features don't know AppData, SDKs, or each other</h3>
+        <h3>Features don't know <span style="color: var(--c-error)">AppData</span>, SDKs, or each other</h3>
         <p>No cross-dependencies, and a backend or SDK change doesn't break the UI.</p>
       </div>
       <div class="card is-lit">
         <span class="card-kicker">3</span>
-        <h3>CompositionRoot is the only place that assembles</h3>
+        <h3><span style="color: var(--c-wait)">CompositionRoot</span> is the only place that assembles</h3>
         <p>The app target joins the separate pieces into one working app.</p>
       </div>
     </div>

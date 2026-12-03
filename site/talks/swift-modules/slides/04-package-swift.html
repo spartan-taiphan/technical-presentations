@@ -3,7 +3,7 @@
 <!-- 4.0 part divider -->
 <section class="l-part" data-section="Part 4 · Package.swift">
   <div class="s-body">
-    <p class="part-num">part 4 · 10 min</p>
+    <p class="part-num">part 4 · 4 min</p>
     <h1>Package.swift, line by line</h1>
     <div class="chips">
       <span class="chip">tools version</span>
@@ -22,7 +22,7 @@
       <li>Rồi trả lời ba câu hỏi hay gặp về <code>Package.swift</code> và <code>project.yml</code></li>
     </ul>
     <h4>Full note</h4>
-    <p>Phần cuối: đọc <code>Package.swift</code> từng dòng. Mình dùng một file mẫu tên <code>WanderCore</code>, đọc nửa trên rồi nửa dưới. Sau đó trả lời ba câu hỏi mọi người hay thắc mắc: Xcode đọc file <code>Package.swift</code> nào, <code>project.yml</code> khác <code>Package.swift</code> chỗ nào, và vì sao cả hai đều có <code>targets</code> và <code>products</code>.</p>
+    <p>Phần cuối: đọc <code>Package.swift</code> của <code>WanderfitKit</code> từng dòng, rồi giải thích nó nối với <code>project.yml</code> thế nào.</p>
   </aside>
 </section>
 
@@ -36,22 +36,16 @@
     <div class="cols is-wide-right is-top">
       <div class="col">
 <pre><code class="swift" data-trim>
-// swift-tools-version: 5.9
+// swift-tools-version: 6.2
 import PackageDescription
 
 let package = Package(
-    name: "WanderCore",
-    defaultLocalization: "en",
-    platforms: [
-        .iOS(.v16),
-        .macOS(.v13)
-    ],
+    name: "WanderfitKit",
+    platforms: [.iOS(.v18)],
     products: [
-        .library(name: "NetworkKit",
-                 targets: ["NetworkKit"]),
-        .library(name: "DesignSystem",
-                 type: .dynamic,
-                 targets: ["DesignSystem"])
+        .library(name: "AppCore", targets: ["AppCore"]),
+        .library(name: "AppDesign", targets: ["AppDesign"]),
+        .library(name: "MapFeature", targets: ["MapFeature"]),
     ],
 </code></pre>
       </div>
@@ -59,12 +53,11 @@ let package = Package(
         <table class="tbl is-compact">
           <thead><tr><th>Key</th><th>What it does</th></tr></thead>
           <tbody>
-            <tr><td><code>swift-tools-version</code></td><td>Line 1, required. Picks the <code>PackageDescription</code> API and the default Swift language mode.</td></tr>
-            <tr><td><code>name</code></td><td>The package's name.</td></tr>
-            <tr><td><code>defaultLocalization</code></td><td>Required once a target has <code>.lproj</code> or <code>Localizable.xcstrings</code>.</td></tr>
-            <tr><td><code>platforms</code></td><td>Minimum OS. Leave it out and SwiftPM assumes very old ones; newer APIs won't compile.</td></tr>
-            <tr><td><code>products</code></td><td>The export list. Only what's here can be imported from outside.</td></tr>
-            <tr><td><code>type</code></td><td>Usually left out: the client picks, mostly static. <code>.dynamic</code> shares one copy between the app and its extensions.</td></tr>
+            <tr><td><code>swift-tools-version</code></td><td><b style="color: var(--c-wait)">Line 1, required.</b> Picks the <code>PackageDescription</code> API and default Swift language mode.</td></tr>
+            <tr><td><code>name</code></td><td>The package's name (<b style="color: var(--c-app)"><code>WanderfitKit</code></b>).</td></tr>
+            <tr><td><code>platforms</code></td><td><b style="color: var(--c-app)">Minimum OS</b> (<code>.iOS(.v18)</code>). Leave it out and SwiftPM assumes very old ones.</td></tr>
+            <tr><td><code>products</code></td><td><b style="color: var(--c-ok)">The export list.</b> Only what's here can be imported from outside (e.g. by the App target).</td></tr>
+            <tr><td><code>type</code> (optional)</td><td>Mostly omitted (auto/static). Use <b style="color: var(--c-db)"><code>.dynamic</code></b> to share one copy between app &amp; extensions.</td></tr>
           </tbody>
         </table>
       </div>
@@ -100,29 +93,32 @@ let package = Package(
       <div class="col">
 <pre><code class="swift" data-trim>
     dependencies: [
-        .package(url: "https://github.com/Alamofire/Alamofire",
-                 from: "5.8.0"),
-        .package(path: "../SharedModels")
+        .package(url: "https://github.com/compilet-dev/library-swift.git",
+                 exact: "0.9.1")
     ],
     targets: [
-        .target(name: "NetworkKit", dependencies: [
-            .product(name: "Alamofire", package: "Alamofire"),
-            .product(name: "SharedModels",
-                     package: "SharedModels")
-        ]),
-        .target(name: "DesignSystem",
-                resources: [.process("Resources")]),
-        .testTarget(name: "NetworkKitTests",
-                    dependencies: ["NetworkKit"])
+        .target(name: "AppCore",
+                dependencies: [.product(name: "SXFoundation",
+                                        package: "library-swift")],
+                path: "Sources/Core/AppCore"),
+        .target(name: "AppDesign",
+                path: "Sources/Core/AppDesign",
+                resources: [.process("Theme/Tokens.xcassets")]),
+        .target(name: "MapFeature",
+                dependencies: ["AppCore", "AppDesign"],
+                path: "Sources/Features/Map"),
+        .testTarget(name: "MapFeatureTests",
+                    dependencies: ["MapFeature", "AppTesting"],
+                    path: "Tests/Features/Map")
     ]
 )
 </code></pre>
       </div>
       <div class="col">
         <ul class="points is-sub">
-          <li><b>Remote:</b> <code>from: "5.8.0"</code> means up to the next major. Also <code>.exact("5.8.1")</code>, <code>branch: "main"</code>.</li>
-          <li><b>Local:</b> <code>.package(path:)</code> for a package next door.</li>
-          <li><b>In a target:</b> <code>"NetworkKit"</code> names a target in this package; <code>.product(name:package:)</code> names one from another package.</li>
+          <li><b style="color: var(--c-app)">Remote:</b> <code>exact: "0.9.1"</code>, <code>from: "5.8.0"</code> (up to next major), or <code>branch:</code>.</li>
+          <li><b style="color: var(--c-db)">Local:</b> <code>.package(path: "../...")</code> for a package next door.</li>
+          <li><b style="color: var(--c-ok)">In a target:</b> <code>"AppCore"</code> names a target in <code>WanderfitKit</code>; <code>.product(name:package:)</code> names one from <code>library-swift</code>.</li>
         </ul>
       </div>
     </div>
@@ -158,10 +154,10 @@ let package = Package(
       </thead>
       <tbody>
         <tr><td><code>.target</code></td><td>A normal code module</td><td><code>Sources/&lt;TargetName&gt;/</code>, or <code>path:</code></td></tr>
-        <tr><td><code>.testTarget</code></td><td>A unit test module</td><td><code>Tests/&lt;TargetName&gt;/</code>; <code>@testable import</code> reaches <code>internal</code></td></tr>
-        <tr><td><code>.binaryTarget</code></td><td>A prebuilt <code>.xcframework</code></td><td>Closed-source SDKs</td></tr>
-        <tr><td><code>resources: [.process(…)]</code></td><td>Optimised: <code>.xcassets</code>, <code>.xib</code>, strings</td><td>Read with <code>Bundle.module</code></td></tr>
-        <tr><td><code>resources: [.copy(…)]</code></td><td>Copied as is, folder structure kept</td><td>Read with <code>Bundle.module</code></td></tr>
+        <tr><td><code>.testTarget</code></td><td>A unit test module</td><td><code>Tests/&lt;TargetName&gt;/</code>; <b style="color: var(--c-ok)"><code>@testable import</code></b> reaches <b style="color: var(--c-wait)"><code>internal</code></b></td></tr>
+        <tr><td><code>.binaryTarget</code></td><td>A prebuilt <b style="color: var(--c-db)"><code>.xcframework</code></b></td><td>Closed-source SDKs</td></tr>
+        <tr><td><code>resources: [.process(…)]</code></td><td>Optimised: <code>.xcassets</code>, <code>.xib</code>, strings</td><td>Read with <b style="color: var(--c-app)"><code>Bundle.module</code></b></td></tr>
+        <tr><td><code>resources: [.copy(…)]</code></td><td>Copied as is, folder structure kept</td><td>Read with <b style="color: var(--c-app)"><code>Bundle.module</code></b></td></tr>
         <tr><td><code>swiftSettings</code></td><td>Compiler flags for this target only</td><td>E.g. stricter concurrency checks</td></tr>
       </tbody>
     </table>
@@ -220,44 +216,36 @@ let package = Package(
           <text x="1023" y="75" class="t-small t-muted t-mid">modules, in order</text>
 
           <text x="0" y="176" class="t-mono t-muted">Packages/</text>
-          <text x="0" y="198" class="t-small t-muted">4 × Package.swift</text>
+          <text x="0" y="198" class="t-small t-muted">on disk</text>
           <rect class="box box-ok" x="330" y="150" width="180" height="56" rx="10"/>
-          <text x="420" y="176" class="t-mono t-mid">MindFitKit</text>
+          <text x="420" y="176" class="t-mono t-mid">WanderfitKit</text>
           <text x="420" y="196" class="t-small t-muted t-mid">used by the app</text>
-          <rect class="box box-ok" x="530" y="150" width="180" height="56" rx="10"/>
-          <text x="620" y="176" class="t-mono t-mid">DesignSystem</text>
-          <text x="620" y="196" class="t-small t-muted t-mid">used by the app</text>
-          <rect class="box" x="730" y="150" width="180" height="56" rx="10"/>
-          <text x="820" y="176" class="t-mono t-mid">NetworkKit</text>
-          <text x="820" y="196" class="t-small t-muted t-mid">only if one needs it</text>
-          <rect class="box-ghost" x="930" y="150" width="180" height="56" rx="10"/>
-          <text x="1020" y="176" class="t-mono t-mid t-muted">AnalyticsKit</text>
-          <text x="1020" y="196" class="t-small t-muted t-mid">never referenced</text>
+          <rect class="box" x="530" y="150" width="180" height="56" rx="10"/>
+          <text x="620" y="176" class="t-mono t-mid">library-swift</text>
+          <text x="620" y="196" class="t-small t-muted t-mid">remote dependency</text>
+          <rect class="box-ghost" x="730" y="150" width="180" height="56" rx="10"/>
+          <text x="820" y="176" class="t-mono t-mid t-muted">OtherPkg</text>
+          <text x="820" y="196" class="t-small t-muted t-mid">never referenced</text>
         </svg>
       </figure>
       <ul class="points is-sub">
-        <li><code>project.yml</code> declares packages; each target picks the ones it uses</li>
-        <li>SwiftPM resolves only packages in the graph: used directly, or by another package</li>
-        <li>A <code>Package.swift</code> nothing references is never read</li>
-        <li>XcodeGen makes the project, SwiftPM resolves packages, swiftc compiles</li>
+        <li><code>project.yml</code> declares <code>WanderfitKit</code> and <code>library-swift</code>; XcodeGen writes them into <code>Wanderfit.xcodeproj</code></li>
+        <li>SwiftPM resolves <b style="color: var(--c-ok)">only packages in the graph</b>: used directly, or by another package</li>
+        <li>A <code>Package.swift</code> nothing references is <b style="color: var(--c-wait)">never read</b></li>
+        <li><b style="color: var(--c-app)">XcodeGen</b> makes the project, <b style="color: var(--c-db)">SwiftPM</b> resolves packages, <b style="color: var(--c-ok)"><code>swiftc</code></b> compiles</li>
       </ul>
     </div>
   </div>
   <aside class="notes">
     <h4>Dàn ý</h4>
     <ul>
-      <li>⏱ 2 phút</li>
-      <li>Câu hỏi: có nhiều <code>Package.swift</code> rải rác, Xcode biết đọc file nào?</li>
-      <li>Trả lời: Xcode không tự tìm; nó biết qua cấu hình project</li>
-      <li>Ví dụ MindFit: <code>project.yml</code> khai báo 3 package, target <code>MindFit</code> dùng 2 (<code>MindFitKit</code>, <code>DesignSystem</code>)</li>
-      <li><code>NetworkKit</code> khai báo nhưng target không dùng trực tiếp; chỉ vào đồ thị nếu package khác cần</li>
-      <li>Ba thành phần: XcodeGen, SwiftPM, Swift compiler</li>
+      <li>⏱ 1 phút</li>
+      <li>Xcode không tự tìm mọi <code>Package.swift</code> trên ổ đĩa; nó đọc từ <code>Wanderfit.xcodeproj</code> (do <code>project.yml</code> sinh ra)</li>
+      <li>Trong Wanderfit: chỉ có 1 local package là <code>WanderfitKit</code> + 1 remote package là <code>library-swift</code></li>
+      <li>Package không được tham chiếu thì không bao giờ được đọc</li>
     </ul>
     <h4>Full note</h4>
-    <p>Câu hỏi đầu tiên hay gặp: trong dự án có nhiều file <code>Package.swift</code> nằm rải rác, vậy khi build app, Xcode biết phải đọc file nào? Câu trả lời: Xcode không tự động tìm tất cả <code>Package.swift</code> trong dự án. Nó biết package nào cần dùng thông qua cấu hình của project.</p>
-    <p>Lấy MindFit làm ví dụ. <code>project.yml</code> khai báo ba package nội bộ trong mục <code>packages</code>: <code>MindFitKit</code>, <code>DesignSystem</code>, <code>NetworkKit</code>. Nhưng khai báo package chưa có nghĩa là target nào cũng dùng. Target <code>MindFit</code> chỉ khai báo dependency vào <code>MindFitKit</code> và <code>DesignSystem</code>. <code>NetworkKit</code> được khai báo nhưng target này không dùng trực tiếp.</p>
-    <p>Giả sử thư mục <code>Packages</code> có bốn <code>Package.swift</code>. Xcode không build cả bốn chỉ vì chúng tồn tại. Nó đi theo đồ thị phụ thuộc: package nào target dùng thì vào quá trình resolve; package nào là dependency của một package khác cũng vào đồ thị; rồi các target cần thiết được build theo thứ tự phụ thuộc. Package không ai tham chiếu thì không bao giờ được đọc.</p>
-    <p>Và phân biệt ba thành phần làm ba việc khác nhau: XcodeGen đọc <code>project.yml</code> và tạo Xcode project; SwiftPM đọc <code>Package.swift</code>, quản lý package và dependency; Swift compiler biên dịch mã nguồn.</p>
+    <p>Xcode không tự quét mọi <code>Package.swift</code> trong repo. Nó chỉ đọc đúng những package được tham chiếu trong <code>Wanderfit.xcodeproj</code> (sinh từ <code>project.yml</code>): đó là <code>WanderfitKit</code> và <code>library-swift</code>. Bất kỳ <code>Package.swift</code> nào khác không nằm trong đồ thị phụ thuộc sẽ bị bỏ qua hoàn toàn.</p>
   </aside>
 </section>
 
@@ -273,9 +261,9 @@ let package = Package(
         <tr><th></th><th>project.yml</th><th>Package.swift</th></tr>
       </thead>
       <tbody>
-        <tr><td>Read by</td><td>XcodeGen, which writes <code>Wanderfit.xcodeproj</code></td><td>Swift Package Manager</td></tr>
-        <tr><td>Manages</td><td>The app: app target, Widget extension, app tests, bundle ID, signing, <code>Info.plist</code>, entitlements, Debug / ReleaseDev / Release, build scripts</td><td>The code: modules such as <code>AppCore</code>, <code>AppData</code>, <code>MapFeature</code>, <code>AppMain</code>, and their test targets</td></tr>
-        <tr><td>Knows about the other</td><td>Embeds <code>WanderfitKit</code> and links its modules into the app</td><td>Knows nothing of bundle IDs, signing, <code>Info.plist</code> or Dev / Prod</td></tr>
+        <tr><td>Read by</td><td><b style="color: var(--c-wait)">XcodeGen</b>, which writes <code>Wanderfit.xcodeproj</code></td><td><b style="color: var(--c-app)">Swift Package Manager</b></td></tr>
+        <tr><td>Manages</td><td><b style="color: var(--c-wait)">The app:</b> app target, Widget extension, app tests, bundle ID, signing, <code>Info.plist</code>, entitlements, Debug / ReleaseDev / Release, build scripts</td><td><b style="color: var(--c-app)">The code:</b> modules such as <code>AppCore</code>, <code>AppData</code>, <code>MapFeature</code>, <code>AppMain</code>, and their test targets</td></tr>
+        <tr><td>Knows about the other</td><td><b style="color: var(--c-ok)">Embeds <code>WanderfitKit</code></b> and links its modules into the app</td><td>Knows nothing of bundle IDs, signing, <code>Info.plist</code> or Dev / Prod</td></tr>
         <tr><td>Touch it when</td><td>App settings change, an extension or a build script is added, signing or environments change</td><td>A module is added (<code>sx feature add</code>) or who may import whom changes</td></tr>
       </tbody>
     </table>

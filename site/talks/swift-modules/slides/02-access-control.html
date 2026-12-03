@@ -3,7 +3,7 @@
 <!-- 2.0 part divider -->
 <section class="l-part" data-section="Part 2 · Access control">
   <div class="s-body">
-    <p class="part-num">part 2 · 10 min</p>
+    <p class="part-num">part 2 · 3 min</p>
     <h1>Access control: what another module can see</h1>
     <div class="chips">
       <span class="chip">private</span>
@@ -38,12 +38,12 @@
         <tr><th>Level</th><th>Visible from</th><th>Typical use</th></tr>
       </thead>
       <tbody>
-        <tr><td><code>private</code></td><td>The enclosing declaration, and its extensions in the same file</td><td>Implementation details</td></tr>
-        <tr><td><code>fileprivate</code></td><td>The same file</td><td>Helpers shared by types in one file</td></tr>
-        <tr><td><code>internal</code></td><td>The same module</td><td>Everything a module uses inside itself</td></tr>
-        <tr><td><code>package</code></td><td>Any module in the same package</td><td>Glue between modules of one package</td></tr>
-        <tr><td><code>public</code></td><td>Any module that imports it</td><td>The module's API</td></tr>
-        <tr><td><code>open</code></td><td>Any module, and it may subclass and override there</td><td>Base classes others extend</td></tr>
+        <tr><td><code>private</code></td><td><b style="color: var(--c-db)">Same type</b> (and its extensions in the same file)</td><td>Implementation details</td></tr>
+        <tr><td><code>fileprivate</code></td><td><b style="color: var(--c-db)">Same file</b></td><td>Helpers shared by types in one file</td></tr>
+        <tr><td><code>internal</code> <b style="color: var(--c-wait)">(default)</b></td><td><b style="color: var(--c-wait)">Same module</b></td><td>Everything a module uses inside itself</td></tr>
+        <tr><td><code>package</code></td><td><b style="color: var(--c-app)">Same package</b> (any module inside it)</td><td>Glue between modules of one package</td></tr>
+        <tr><td><code>public</code></td><td><b style="color: var(--c-ok)">Any module</b> that imports it</td><td>The module's API</td></tr>
+        <tr><td><code>open</code></td><td><b style="color: var(--c-ok)">Any module</b>, plus <b style="color: var(--c-ok)">subclass &amp; override</b></td><td>Base classes others extend</td></tr>
       </tbody>
     </table>
     <p class="caption"><b>Nothing written means <code>internal</code>.</b> To let another module in, mark it <code>package</code> or <code>public</code> on purpose.</p>
@@ -86,7 +86,7 @@ struct User {
 let user = User()
 // print(user.password)    // error
 </code></pre>
-        <p class="caption"><b>Only the type</b>, and its extensions in this file. Use it to hide how something works.</p>
+        <p class="caption"><b style="color: var(--c-db)">Only the type</b>, and its extensions in this file. Use it to hide how something works.</p>
       </div>
       <div class="col">
         <p class="code-title">fileprivate</p>
@@ -102,7 +102,7 @@ struct UserManager {
     }
 }
 </code></pre>
-        <p class="caption"><b>Same file, any type.</b> Move <code>UserManager</code> to another file and it stops compiling.</p>
+        <p class="caption"><b style="color: var(--c-db)">Same file, any type.</b> Move <code>UserManager</code> to another file and it stops compiling.</p>
       </div>
     </div>
   </div>
@@ -130,30 +130,30 @@ struct UserManager {
   <div class="s-body">
     <div class="cols is-top">
       <div class="col">
-        <p class="code-title">module HomeFeature</p>
+        <p class="code-title">module MapFeature</p>
 <pre><code class="swift" data-trim>
-struct HomeViewModel {        // internal struct
-    func fetchData() { }      // internal func
+struct MapViewModel {         // internal struct
+    func loadRoutes() { }     // internal func
 }
 
-package enum HomeOutput {
-    case goPremium
-    case play(Track)
+package enum MapOutput {
+    case openPaywall
+    case showWalk(String)
 }
 </code></pre>
 <pre><code class="plaintext" data-trim>
-MindFitKit             one package
-├── HomeFeature
-├── PlayerFeature
-└── AppMain            sees HomeOutput,
-                       not HomeViewModel
+WanderfitKit           one package
+├── MapFeature
+├── PaywallFeature
+└── AppMain            sees MapOutput,
+                       not MapViewModel
 </code></pre>
       </div>
       <div class="col">
         <ul class="points is-sub">
-          <li><b><code>internal</code></b>: other files of <code>HomeFeature</code> use <code>HomeViewModel</code>. <code>AppMain</code> can't.</li>
-          <li><b><code>package</code></b>: <code>AppMain</code> can switch over <code>HomeOutput</code>, though it is another module.</li>
-          <li><b><code>public</code></b>: needed only when a module outside <code>MindFitKit</code> must see it.</li>
+          <li><b style="color: var(--c-wait)"><code>internal</code></b>: other files of <code>MapFeature</code> use <code>MapViewModel</code>. <code>AppMain</code> can't.</li>
+          <li><b style="color: var(--c-app)"><code>package</code></b>: <code>AppMain</code> can switch over <code>MapOutput</code>, though it is another module.</li>
+          <li><b style="color: var(--c-ok)"><code>public</code></b>: needed only when a module outside <code>WanderfitKit</code> (like the App target) must see it.</li>
         </ul>
         <div class="callout">
           <svg class="icon"><use href="#i-info"/></svg>
@@ -165,19 +165,14 @@ MindFitKit             one package
   <aside class="notes">
     <h4>Dàn ý</h4>
     <ul>
-      <li>⏱ 2 phút</li>
-      <li><code>internal</code> là mặc định; <code>struct HomeViewModel</code> = <code>internal struct HomeViewModel</code></li>
-      <li>File khác trong <code>HomeFeature</code> dùng được; <code>AppMain</code> thì không</li>
-      <li><code>package</code>: mức rất đáng chú ý trong MindFit; <code>HomeOutput</code> dùng được từ <code>AppMain</code></li>
-      <li>Package bên ngoài <code>MindFitKit</code> không thấy <code>package</code></li>
-      <li>Ba câu: internal = một module; package = các module cùng package; public = cả bên ngoài package</li>
-      <li>Cần swift-tools-version 5.9 trở lên</li>
+      <li>⏱ 1 phút</li>
+      <li><code>internal</code> là mặc định; file khác trong <code>MapFeature</code> dùng được, <code>AppMain</code> thì không</li>
+      <li><code>package</code>: mọi module cùng package <code>WanderfitKit</code> dùng được, bên ngoài package không thấy</li>
+      <li>Tóm tắt: <code>internal</code> = 1 module; <code>package</code> = các module cùng package; <code>public</code> = cả bên ngoài package</li>
     </ul>
     <h4>Full note</h4>
-    <p><code>internal</code> là mức mặc định. Viết <code>struct HomeViewModel</code> với <code>func fetchData</code> thì tương đương ghi <code>internal</code> trước cả hai. Những file khác trong module <code>HomeFeature</code> dùng được <code>HomeViewModel</code>, nhưng <code>AppMain</code> là module khác nên không dùng trực tiếp được.</p>
-    <p><code>package</code> là mức rất đáng chú ý trong MindFit. <code>HomeOutput</code> là enum mô tả những gì màn Home báo ra ngoài: muốn mua gói premium, hay muốn phát một track. Khai báo <code>package</code> thì mọi module trong cùng package <code>MindFitKit</code> đều dùng được, nên <code>AppMain</code> có thể <code>switch</code> trên nó để điều hướng, dù <code>AppMain</code> là module khác. Nhưng một package bên ngoài <code>MindFitKit</code> thì không thấy.</p>
-    <p>Đây là khác biệt quan trọng, tóm trong ba câu: <code>internal</code> giới hạn trong một module; <code>package</code> mở rộng cho các module cùng package; <code>public</code> mở cho cả module bên ngoài package.</p>
-    <p><code>package</code> có từ Swift 5.9, nên <code>Package.swift</code> phải khai báo swift-tools-version từ 5.9. Lợi ích là phần keo nối giữa các module của mình không phải mở thành <code>public</code>, API công khai của package gọn hơn. Lưu ý: app target trong <code>.xcodeproj</code> nằm ngoài package, nên mặc định không thấy thành phần <code>package</code>.</p>
+    <p><code>internal</code> là mức mặc định: <code>MapViewModel</code> chỉ dùng được bên trong <code>MapFeature</code>, <code>AppMain</code> không thấy.</p>
+    <p><code>package</code> (có từ Swift 5.9) rất hữu ích trong <code>WanderfitKit</code>: <code>MapOutput</code> là enum keo nối giữa <code>MapFeature</code> và <code>AppMain</code>. Nhờ gắn <code>package</code>, <code>AppMain</code> switch được trên nó dù khác module, nhưng bên ngoài <code>WanderfitKit</code> không bị lộ ra thành <code>public</code>.</p>
   </aside>
 </section>
 
@@ -220,8 +215,8 @@ public struct User {
 // User(name: "Tai")  // error: init is internal
 </code></pre>
         <ul class="points is-sub">
-          <li>Every member needs its own <code>public</code></li>
-          <li>The memberwise init is <code>internal</code>: write a <code>public init</code></li>
+          <li>Every member needs its own <b style="color: var(--c-ok)"><code>public</code></b></li>
+          <li>The memberwise init is <b style="color: var(--c-wait)"><code>internal</code></b>: write a <b style="color: var(--c-ok)"><code>public init</code></b></li>
         </ul>
       </div>
     </div>
@@ -276,9 +271,9 @@ class ProfileViewController: BaseViewController {
       </div>
     </div>
     <ul class="points is-sub">
-      <li>If <code>BaseViewController</code> were only <code>public</code>, ModuleB could use it but not subclass it</li>
-      <li>Same for members: a <code>public</code> method can be called, an <code>open</code> one can be overridden</li>
-      <li><code>open</code> is for classes and their overridable members. Structs and enums stop at <code>public</code></li>
+      <li>If <code>BaseViewController</code> were only <b style="color: var(--c-wait)"><code>public</code></b>, ModuleB could use it but <b style="color: var(--c-error)">not subclass it</b></li>
+      <li>Same for members: a <b style="color: var(--c-wait)"><code>public</code></b> method can be called, an <b style="color: var(--c-ok)"><code>open</code></b> one can be overridden</li>
+      <li><b style="color: var(--c-ok)"><code>open</code></b> is for classes and their overridable members. Structs and enums stop at <code>public</code></li>
     </ul>
   </div>
   <aside class="notes">

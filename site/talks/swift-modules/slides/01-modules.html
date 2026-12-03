@@ -3,7 +3,7 @@
 <!-- 1.0 part divider -->
 <section class="l-part" data-section="Part 1 · What a module is">
   <div class="s-body">
-    <p class="part-num">part 1 · 10 min</p>
+    <p class="part-num">part 1 · 3 min</p>
     <h1>What a module is</h1>
     <div class="chips">
       <span class="chip">compile unit</span>
@@ -32,44 +32,86 @@
     <h2>A module is one unit the compiler builds on its own.</h2>
   </header>
   <div class="s-body">
-    <p class="caption"><b>Running example:</b> <code>ShopApp</code> starts as one app target, so one module. Then the networking code moves out into its own module, <code>NetworkKit</code>.</p>
+    <p class="caption"><b>Running example:</b> In <code>Wanderfit</code>, the app target imports <code>AppCore</code> from <code>WanderfitKit</code>—each is its own module.</p>
     <div class="cards c3">
       <div class="card">
         <span class="card-kicker">compile unit</span>
         <h3>Built as one block</h3>
-        <p>To use it from <code>ShopApp</code> you write <code>import NetworkKit</code>, just like <code>import SwiftUI</code>. Edit <code>ShopApp</code> and <code>NetworkKit</code> is not rebuilt.</p>
+        <p>To use <code>AppCore</code> from <code>MapFeature</code> you write <b style="color: var(--c-app)">import AppCore</b>, just like <code>import SwiftUI</code>. Edit <code>MapFeature</code> and <b style="color: var(--c-ok)">AppCore is not rebuilt</b>.</p>
       </div>
       <div class="card is-lit">
         <span class="card-kicker">namespace</span>
         <h3>Its own names</h3>
-        <p>Two types called <code>Request</code> can live in two modules. Say which one with <code>NetworkKit.Request</code>.</p>
+        <p>Two types called <b style="color: var(--c-app)">WalkSummary</b> can live in two modules. Say which one with <code>AppCore.WalkSummary</code>.</p>
       </div>
       <div class="card">
         <span class="card-kicker">access wall</span>
         <h3>Its own walls</h3>
-        <p>Unmarked code is <code>internal</code>: only files in the same module see it. Other modules see only what is marked <code>package</code> or <code>public</code>.</p>
+        <p>Unmarked code is <b style="color: var(--c-wait)">internal</b>: only files in the same module see it. Other modules see only <b style="color: var(--c-app)">package</b> or <b style="color: var(--c-ok)">public</b>.</p>
       </div>
     </div>
   </div>
   <aside class="notes">
     <h4>Dàn ý</h4>
     <ul>
-      <li>⏱ 2 phút</li>
+      <li>⏱ 1 phút</li>
       <li>Định nghĩa: đơn vị độc lập trong hệ thống biên dịch, có namespace và access control riêng</li>
-      <li>Ví dụ xuyên suốt: <code>ShopApp</code> (1 target = 1 module), tách phần mạng ra <code>NetworkKit</code></li>
-      <li>Compile unit: phải <code>import</code>; sửa <code>ShopApp</code> không build lại <code>NetworkKit</code></li>
+      <li>Ví dụ Wanderfit: <code>MapFeature</code> và <code>AppCore</code> là 2 module khác nhau</li>
+      <li>Compile unit: phải <code>import</code>; sửa <code>MapFeature</code> không build lại <code>AppCore</code></li>
       <li><code>SwiftUI</code>, <code>Foundation</code> cũng là module</li>
-      <li>Namespace và access: hai slide sau đi sâu</li>
     </ul>
     <h4>Full note</h4>
-    <p>Định nghĩa ngắn: module là một đơn vị độc lập trong hệ thống biên dịch của Swift, có phạm vi tên, tức namespace, và phạm vi truy cập riêng.</p>
-    <p>Lấy một ví dụ xuyên suốt: dự án <code>ShopApp</code>. Ban đầu toàn bộ code nằm trong một app target, tức là chỉ có một module tên <code>ShopApp</code>. Sau đó ta tách phần mạng ra thành module riêng tên <code>NetworkKit</code>.</p>
-    <p>Ý thứ nhất, compile unit. Swift không biên dịch từng file rời rạc, mà gom một nhóm file thành một khối để build. Hệ quả: ở <code>ShopApp</code> muốn dùng code của <code>NetworkKit</code> thì bắt buộc ghi <code>import NetworkKit</code>, giống hệt <code>import SwiftUI</code> hay <code>import Foundation</code>, vì <code>SwiftUI</code> và <code>Foundation</code> cũng chính là module của Apple. Và khi sửa code trong <code>ShopApp</code>, Xcode không cần build lại <code>NetworkKit</code>.</p>
-    <p>Ý thứ hai, namespace: mỗi module là một lãnh thổ tên riêng. Ý thứ ba, access control: module là bức tường, mặc định code là <code>internal</code> và chỉ file trong cùng module thấy nhau. Hai ý này mình đi sâu ở các slide tiếp theo.</p>
+    <p>Module là một đơn vị độc lập trong hệ thống biên dịch của Swift, có namespace và access control riêng.</p>
+    <p>Lấy ngay ví dụ trong Wanderfit: <code>AppCore</code> và <code>MapFeature</code> là hai module riêng. Muốn dùng code của <code>AppCore</code> bên trong <code>MapFeature</code> thì bắt buộc ghi <code>import AppCore</code>, giống hệt <code>import SwiftUI</code>. Khi bạn sửa code trong <code>MapFeature</code>, Xcode không cần build lại <code>AppCore</code>.</p>
+    <p>Hai ý còn lại là namespace (không sợ trùng tên giữa các module) và access wall (mặc định là <code>internal</code>, giấu kín trong module). Mình đi sâu ở các slide sau.</p>
   </aside>
 </section>
 
-<!-- 1.2 namespace -->
+<!-- 1.2 compile unit -->
+<section class="l-code is-dense" data-section="Part 1 · What a module is">
+  <header class="s-head">
+    <p class="eyebrow">compile unit</p>
+    <h2>One build block: you must import it, and edits stay local.</h2>
+  </header>
+  <div class="s-body">
+    <div class="cols is-top">
+      <div class="col">
+        <p class="code-title">module MapFeature</p>
+<pre><code class="swift" data-trim>
+import SwiftUI      // Apple's UI module
+import AppCore      // Wanderfit's core module
+
+struct MapView: View {
+    let walk: WalkSummary
+
+    var body: some View {
+        Text("\(walk.meters) m")
+    }
+}
+</code></pre>
+      </div>
+      <div class="col">
+        <ul class="points is-sub">
+          <li><b style="color: var(--c-app)">Must <code>import</code>:</b> Swift builds each module as one unit, so <code>MapFeature</code> can't see <code>AppCore</code> without <code>import AppCore</code> (same as <code>SwiftUI</code> or <code>Foundation</code>).</li>
+          <li><b style="color: var(--c-ok)">Cached builds:</b> Edit <code>MapView</code> inside <code>MapFeature</code> and Xcode <b style="color: var(--c-ok)">only rebuilds <code>MapFeature</code></b>—<code>AppCore</code> is untouched.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 45 giây</li>
+      <li>Swift không build từng file lẻ, mà gom cả module thành 1 khối</li>
+      <li>Hệ quả 1: muốn dùng <code>AppCore</code> ở <code>MapFeature</code> bắt buộc phải ghi <code>import AppCore</code> (giống <code>SwiftUI</code>, <code>Foundation</code>)</li>
+      <li>Hệ quả 2: sửa code ở <code>MapFeature</code> thì Xcode không cần build lại <code>AppCore</code></li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Ý đầu tiên: đơn vị biên dịch độc lập. Swift gom các file của một module thành một khối để build. Nên ở <code>MapFeature</code> muốn dùng <code>WalkSummary</code> của <code>AppCore</code> thì bắt buộc phải viết <code>import AppCore</code> — y hệt như bạn viết <code>import SwiftUI</code> hay <code>import Foundation</code>. Và cái lợi lớn nhất là khi bạn sửa UI trong <code>MapFeature</code>, Xcode giữ nguyên kết quả build của <code>AppCore</code>, không compile lại.</p>
+  </aside>
+</section>
+
+<!-- 1.3 namespace -->
 <section class="l-code is-dense" data-section="Part 1 · What a module is">
   <header class="s-head">
     <p class="eyebrow">namespace</p>
@@ -78,32 +120,32 @@
   <div class="s-body">
     <div class="cols is-top">
       <div class="col">
-        <p class="col-title is-bad"><svg class="icon"><use href="#i-x"/></svg>One module: ShopApp</p>
+        <p class="col-title is-bad"><svg class="icon"><use href="#i-x"/></svg>One module: AppCore</p>
 <pre><code class="swift" data-trim>
-// ShopApp/Networking/Request.swift
-struct Request { let url: URL }
+// AppCore/Walks/WalkSummary.swift
+struct WalkSummary { let meters: Double }
 
-// ShopApp/Payment/Request.swift
-struct Request { let amount: Decimal }
-// error: invalid redeclaration of 'Request'
+// AppCore/Streaks/WalkSummary.swift
+struct WalkSummary { let days: Int }
+// error: invalid redeclaration of 'WalkSummary'
 </code></pre>
-        <p class="caption"><b>Folders don't separate names.</b> Both files share the one namespace of <code>ShopApp</code>.</p>
+        <p class="caption"><b>Folders don't separate names.</b> Both files share the one namespace of <code>AppCore</code>.</p>
       </div>
       <div class="col">
-        <p class="col-title is-good"><svg class="icon"><use href="#i-check"/></svg>Two modules: NetworkKit + ShopApp</p>
+        <p class="col-title is-good"><svg class="icon"><use href="#i-check"/></svg>Two modules: AppCore + MapFeature</p>
 <pre><code class="swift" data-trim>
-// module NetworkKit
-public struct Request {
-    public let url: URL
-    public init(url: URL) { self.url = url }
+// module AppCore
+public struct WalkSummary {
+    public let meters: Double
+    public init(meters: Double) { self.meters = meters }
 }
 
-// module ShopApp
-import NetworkKit
+// module MapFeature
+import AppCore
 
-struct Request { let amount: Decimal }
+struct WalkSummary { let routeCount: Int }
 
-let call = NetworkKit.Request(url: url)
+let summary = AppCore.WalkSummary(meters: 1200)
 </code></pre>
         <p class="caption"><b>Each module is its own territory.</b> Put the module name in front when both names are in scope.</p>
       </div>
@@ -112,19 +154,66 @@ let call = NetworkKit.Request(url: url)
   <aside class="notes">
     <h4>Dàn ý</h4>
     <ul>
-      <li>⏱ 1,5 phút</li>
-      <li>Trái: 1 module, hai <code>struct Request</code> ở hai folder → lỗi compile ngay</li>
-      <li>Phải: tách module → hợp lệ; gọi rõ bằng <code>NetworkKit.Request</code></li>
+      <li>⏱ 1 phút</li>
+      <li>Trái: 1 module <code>AppCore</code>, hai <code>struct WalkSummary</code> ở hai folder → lỗi compile ngay</li>
+      <li>Phải: tách module → hợp lệ; gọi rõ bằng <code>AppCore.WalkSummary</code></li>
       <li>Để ý <code>public init</code>: struct public không tự có init public (Part 2)</li>
     </ul>
     <h4>Full note</h4>
-    <p>Bên trái: chỉ có một module <code>ShopApp</code>. Tạo <code>struct Request</code> trong folder <code>Networking/</code>, rồi lại tạo thêm một <code>struct Request</code> trong folder <code>Payment/</code>. Lỗi compile ngay: invalid redeclaration of 'Request'. Lý do là hai folder đó vẫn dùng chung một không gian tên, folder không tách tên.</p>
-    <p>Bên phải: tách thành hai module. <code>NetworkKit</code> có <code>public struct Request</code>, <code>ShopApp</code> cũng có <code>struct Request</code> riêng. Hoàn toàn hợp lệ, vì mỗi module là một lãnh thổ tên riêng. Trong <code>ShopApp</code>, ghi <code>Request</code> trần là cái của chính <code>ShopApp</code>; cần đúng cái của <code>NetworkKit</code> thì ghi rõ tên module phía trước: <code>NetworkKit.Request</code>.</p>
-    <p>Để ý một chi tiết nhỏ: mình phải viết <code>public init</code> cho <code>Request</code> thì <code>ShopApp</code> mới tạo được nó. Đây là một cái bẫy mình sẽ nói kỹ ở Part 2.</p>
+    <p>Bên trái: trong cùng một module <code>AppCore</code>, tạo <code>struct WalkSummary</code> ở folder <code>Walks/</code> rồi tạo thêm một cái nữa ở <code>Streaks/</code> → lỗi compile ngay vì hai folder dùng chung một namespace.</p>
+    <p>Bên phải: ở hai module khác nhau (<code>AppCore</code> và <code>MapFeature</code>), cả hai cùng có <code>WalkSummary</code> vẫn hợp lệ. Khi cần gọi đúng cái của <code>AppCore</code> thì ghi rõ <code>AppCore.WalkSummary</code>.</p>
   </aside>
 </section>
 
-<!-- 1.3 module vs folder vs package -->
+<!-- 1.4 access wall -->
+<section class="l-code is-dense" data-section="Part 1 · What a module is">
+  <header class="s-head">
+    <p class="eyebrow">access wall</p>
+    <h2>Everything is internal by default—open only what others need.</h2>
+  </header>
+  <div class="s-body">
+    <div class="cols is-top">
+      <div class="col">
+        <p class="code-title">module AppCore</p>
+<pre><code class="swift" data-trim>
+public struct WalkSummary {      // open to other modules
+    public let meters: Double
+    public init(meters: Double) { self.meters = meters }
+}
+
+struct DistanceFormatter {       // unmarked = internal
+    func format(_ m: Double) -> String { "\(m) m" }
+}
+</code></pre>
+      </div>
+      <div class="col">
+        <p class="code-title">module MapFeature</p>
+<pre><code class="swift" data-trim>
+import AppCore
+
+let walk = WalkSummary(meters: 1200)   // ✅ public
+
+// let fmt = DistanceFormatter()       // ❌ compile error:
+// 'DistanceFormatter' is inaccessible due to 'internal'
+</code></pre>
+        <p class="caption"><b style="color: var(--c-wait)">A protective wall:</b> unmarked code stays inside <code>AppCore</code>. Mark it <b style="color: var(--c-app)">package</b> or <b style="color: var(--c-ok)">public</b> to cross the wall.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Dàn ý</h4>
+    <ul>
+      <li>⏱ 45 giây</li>
+      <li>Module đóng vai trò bức tường bảo vệ code nội bộ</li>
+      <li>Không ghi từ khóa gì = <code>internal</code>: chỉ trong <code>AppCore</code> gọi được</li>
+      <li>Muốn <code>MapFeature</code> gọi được phải gắn <code>package</code> hoặc <code>public</code></li>
+    </ul>
+    <h4>Full note</h4>
+    <p>Ý thứ ba: bức tường truy cập. Mọi thứ bạn viết mà không ghi từ khóa gì mặc định là <code>internal</code> — chỉ các file trong cùng <code>AppCore</code> mới thấy nhau. Khi sang <code>MapFeature</code>, dù đã <code>import AppCore</code>, bạn vẫn dùng được <code>WalkSummary</code> vì nó là <code>public</code>, nhưng gọi <code>DistanceFormatter</code> là lỗi compile ngay. Muốn module khác gọi được thì phải chủ động mở bằng <code>package</code> hoặc <code>public</code>.</p>
+  </aside>
+</section>
+
+<!-- 1.5 module vs folder vs package -->
 <section class="l-table" data-section="Part 1 · What a module is">
   <header class="s-head">
     <p class="eyebrow">module vs folder vs package</p>
@@ -136,11 +225,11 @@ let call = NetworkKit.Request(url: url)
         <tr><th></th><th>Folder</th><th>Module</th><th>Swift package</th></tr>
       </thead>
       <tbody>
-        <tr><td>Lives at</td><td>Disk, Xcode navigator</td><td>Compiler and linker</td><td>Dependency manager (SwiftPM)</td></tr>
-        <tr><td>Namespace</td><td>Shares its module's</td><td>Its own</td><td>One per module inside it</td></tr>
-        <tr><td>Needs <code>import</code>?</td><td>Never</td><td>Yes, from another module</td><td>Import each product's module</td></tr>
-        <tr><td>Access control</td><td>No effect</td><td>Hides <code>internal</code>; opens <code>package</code>, <code>public</code>, <code>open</code></td><td>Sets versions, platforms, dependencies</td></tr>
-        <tr><td>Holds</td><td>Files</td><td>The files of one target, subfolders included</td><td>One or more modules (<code>targets</code>), exported as <code>products</code></td></tr>
+        <tr><td>Lives at</td><td>Disk, Xcode navigator</td><td><b style="color: var(--c-app)">Compiler and linker</b></td><td><b style="color: var(--c-db)">Dependency manager</b> (SwiftPM)</td></tr>
+        <tr><td>Namespace</td><td>Shares its module's</td><td><b style="color: var(--c-app)">Its own</b></td><td>One per module inside it</td></tr>
+        <tr><td>Needs <code>import</code>?</td><td><b style="color: var(--c-wait)">Never</b></td><td><b style="color: var(--c-ok)">Yes</b>, from another module</td><td>Import each product's module</td></tr>
+        <tr><td>Access control</td><td>No effect</td><td>Hides <b style="color: var(--c-wait)">internal</b>; opens <b style="color: var(--c-app)">package</b>, <b style="color: var(--c-ok)">public</b>, <b style="color: var(--c-ok)">open</b></td><td>Sets versions, platforms, dependencies</td></tr>
+        <tr><td>Holds</td><td>Files</td><td>The files of <b style="color: var(--c-app)">one target</b>, subfolders included</td><td>One or more modules (<code>targets</code>), exported as <code>products</code></td></tr>
       </tbody>
     </table>
   </div>
@@ -189,10 +278,10 @@ targets: [
       </div>
       <div class="col">
         <ul class="points is-sub">
-          <li>No marker file inside the folder. The target declaration is what makes it a module.</li>
+          <li>No marker file inside the folder. The <b style="color: var(--c-app)">target declaration</b> is what makes it a module.</li>
           <li>Leave out <code>path:</code> and SwiftPM looks in <code>Sources/&lt;TargetName&gt;/</code>.</li>
-          <li><code>Sources/Features/Map</code> has a target: module <code>MapFeature</code>.</li>
-          <li><code>Sources/Core/AppCore/Walks</code> has none: just a folder inside <code>AppCore</code>.</li>
+          <li><code>Sources/Features/Map</code> has a target: <b style="color: var(--c-ok)">module <code>MapFeature</code></b>.</li>
+          <li><code>Sources/Core/AppCore/Walks</code> has none: <b style="color: var(--c-wait)">just a folder</b> inside <code>AppCore</code>.</li>
         </ul>
         <div class="callout is-warn">
           <svg class="icon"><use href="#i-alert"/></svg>
@@ -252,10 +341,10 @@ targets: [
       </figure>
       <div class="col">
         <ul class="points is-sub">
-          <li>SwiftPM scans the target folder recursively</li>
-          <li><code>Reminders/</code> and <code>Walks/</code> are folders, not modules</li>
-          <li>Same namespace, <code>internal</code> visible, no <code>import</code></li>
-          <li>Want a wall between them? Give one its own target</li>
+          <li>SwiftPM scans the target folder <b style="color: var(--c-app)">recursively</b></li>
+          <li><code>Reminders/</code> and <code>Walks/</code> are <b style="color: var(--c-wait)">folders, not modules</b></li>
+          <li>Same namespace, <code>internal</code> visible, <b style="color: var(--c-ok)">no <code>import</code></b></li>
+          <li>Want a wall between them? Give one <b style="color: var(--c-app)">its own target</b></li>
         </ul>
       </div>
     </div>
