@@ -29,7 +29,7 @@
 <section class="l-cards" data-section="Part 1 · What a module is">
   <header class="s-head">
     <p class="eyebrow">what a module is</p>
-    <h2>A module is one unit the compiler builds on its own.</h2>
+    <h2>A module is a box of code: built alone, own names, own walls.</h2>
   </header>
   <div class="s-body">
     <div class="cards c3">
@@ -59,17 +59,17 @@
       <article class="ex" id="ex-compile-unit">
         <div class="ex-head">
           <span class="tag">01 · compile unit</span>
-          <h3>One build block: you must import it, and edits stay local.</h3>
+          <h3><b style="color: var(--c-app)">Import</b> to use it. Edit one, <b style="color: var(--c-ok)">only that one</b> rebuilds.</h3>
         </div>
         <div class="cols is-top">
           <div class="col">
             <p class="code-title">module MapFeature</p>
 <pre><code class="swift" data-trim>
 import SwiftUI      // Apple's UI module
-import AppCore      // Wanderfit's core module
+import AppCore      // ← without this, no WalkSummary
 
 struct MapView: View {
-    let walk: WalkSummary
+    let walk: WalkSummary   // lives in AppCore
 
     var body: some View {
         Text("\(walk.meters) m")
@@ -78,9 +78,29 @@ struct MapView: View {
 </code></pre>
           </div>
           <div class="col">
+            <svg class="dg" viewBox="0 0 460 250" role="img" aria-label="MapFeature imports AppCore. When you edit MapView.swift, only MapFeature rebuilds; AppCore stays cached.">
+              <defs>
+                <marker id="cu-head" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path class="uml-head" d="M1 1L15 8L1 15"/></marker>
+              </defs>
+              <text x="20" y="20" class="t-small t-muted">1 · to use AppCore</text>
+              <rect class="box box-app" x="20" y="34" width="170" height="54" rx="10"/>
+              <text x="105" y="67" class="t-mono t-mid">MapFeature</text>
+              <path class="wire" d="M190 61H269" marker-end="url(#cu-head)"/>
+              <text x="230" y="51" class="t-small t-app t-mid">import</text>
+              <rect class="box box-db" x="270" y="34" width="170" height="54" rx="10"/>
+              <text x="355" y="67" class="t-mono t-mid">AppCore</text>
+
+              <text x="20" y="140" class="t-small t-muted">2 · you edit MapView.swift</text>
+              <rect class="box box-wait" x="20" y="154" width="170" height="74" rx="10"/>
+              <text x="105" y="184" class="t-mono t-mid">MapFeature</text>
+              <text x="105" y="210" class="t-small t-wait t-mid">rebuilds</text>
+              <rect class="box box-ok" x="270" y="154" width="170" height="74" rx="10"/>
+              <text x="355" y="184" class="t-mono t-mid">AppCore</text>
+              <text x="355" y="210" class="t-small t-ok t-mid">cached, untouched</text>
+            </svg>
             <ul class="points is-sub">
-              <li><b style="color: var(--c-app)">Must <code>import</code>:</b> Swift builds each module as one unit, so <code>MapFeature</code> can't see <code>AppCore</code> without <code>import AppCore</code> (same as <code>SwiftUI</code> or <code>Foundation</code>).</li>
-              <li><b style="color: var(--c-ok)">Cached builds:</b> Edit <code>MapView</code> inside <code>MapFeature</code> and Xcode <b style="color: var(--c-ok)">only rebuilds <code>MapFeature</code></b>—<code>AppCore</code> is untouched.</li>
+              <li><b style="color: var(--c-app)">No import, no access</b>, same as <code>SwiftUI</code>.</li>
+              <li><b style="color: var(--c-ok)">Small edits, small rebuilds.</b></li>
             </ul>
           </div>
         </div>
@@ -89,7 +109,7 @@ struct MapView: View {
       <article class="ex" id="ex-namespace">
         <div class="ex-head">
           <span class="tag">02 · namespace</span>
-          <h3>Same name, two modules: no conflict.</h3>
+          <h3>Same name: <b style="color: var(--c-error)">error</b> in one module, <b style="color: var(--c-ok)">fine</b> across two.</h3>
         </div>
         <div class="cols is-top">
           <div class="col">
@@ -102,7 +122,7 @@ struct WalkSummary { let meters: Double }
 struct WalkSummary { let days: Int }
 // error: invalid redeclaration of 'WalkSummary'
 </code></pre>
-            <p class="caption"><b style="color: var(--c-error)">Folders don't separate names.</b> Both files share the <b style="color: var(--c-wait)">same namespace</b> in <code>AppCore</code>.</p>
+            <p class="caption"><b style="color: var(--c-error)">Two folders, one module:</b> still one set of names.</p>
           </div>
           <div class="col">
             <p class="col-title is-good"><svg class="icon"><use href="#i-check"/></svg>Two modules: AppCore + MapFeature</p>
@@ -118,11 +138,11 @@ public struct WalkSummary {
 // module MapFeature
 import AppCore
 
-struct WalkSummary { let routes: Int }
+struct WalkSummary { let routes: Int }   // ✅ no clash
 
 let walk = AppCore.WalkSummary(meters: 1200)
 </code></pre>
-            <p class="caption"><b style="color: var(--c-ok)">Each module has its own namespace.</b> Prefix with <b style="color: var(--c-app)">Module.Type</b> when both are in scope.</p>
+            <p class="caption"><b style="color: var(--c-ok)">Each module has its own names.</b> Pick one with <b style="color: var(--c-app)">AppCore.WalkSummary</b>.</p>
           </div>
         </div>
       </article>
@@ -130,13 +150,13 @@ let walk = AppCore.WalkSummary(meters: 1200)
       <article class="ex" id="ex-access-wall">
         <div class="ex-head">
           <span class="tag">03 · access wall</span>
-          <h3>Everything is internal by default—open only what others need.</h3>
+          <h3>No keyword = <b style="color: var(--c-wait)">internal</b>. Mark <b style="color: var(--c-ok)">public</b> what others need.</h3>
         </div>
         <div class="cols is-top">
           <div class="col">
             <p class="code-title">module AppCore</p>
 <pre><code class="swift" data-trim>
-public struct WalkSummary {     // public type
+public struct WalkSummary {     // public
     public let meters: Double
     public init(meters: Double) {
         self.meters = meters
@@ -160,7 +180,7 @@ let walk = WalkSummary(meters: 1200)  // ✅
 // let fmt = DistanceFormatter()
 // ❌ error: internal to AppCore
 </code></pre>
-            <p class="caption"><b style="color: var(--c-wait)">A protective wall:</b> unmarked code stays inside <code>AppCore</code>. Mark it <b style="color: var(--c-app)">package</b> or <b style="color: var(--c-ok)">public</b> to cross the wall.</p>
+            <p class="caption"><b style="color: var(--c-ok)">public</b> crosses the wall. <b style="color: var(--c-wait)">internal</b> stays inside <code>AppCore</code>.</p>
           </div>
         </div>
       </article>
