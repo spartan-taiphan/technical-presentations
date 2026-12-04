@@ -122,49 +122,65 @@ struct UserManager {
 </section>
 
 <!-- 2.3 internal, package -->
-<section class="l-code is-dense" data-section="Part 2 · Access control">
+<section class="l-figure is-stacked" data-section="Part 2 · Access control">
   <header class="s-head">
     <p class="eyebrow">internal · package</p>
-    <h2><span style="color: var(--c-wait)">internal</span>: same module only. <span style="color: var(--c-app)">package</span>: sibling modules too.</h2>
+    <h2><span style="color: var(--c-wait)">internal</span>: one module. <span style="color: var(--c-app)">package</span>: every module in the package.</h2>
   </header>
   <div class="s-body">
-    <div class="cols is-top">
-      <div class="col">
-        <p class="code-title">module MapFeature (in WanderfitKit)</p>
-<pre><code class="swift" data-trim>
-struct MapViewModel {    // internal by default
-    func loadRoutes() { }
-}
+    <div class="fig-row">
+      <figure class="fig">
+        <svg class="dg" viewBox="0 0 1000 330" role="img" aria-label="Inside package WanderfitKit, module MapFeature has MapModel, internal, and MapOutput, package. AppMain, another module in the same package, can use MapOutput (package) but not MapModel. The Wanderfit app, outside the package, cannot see MapOutput.">
+          <defs>
+            <marker id="ip-ok" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path class="uml-head is-ok" d="M1 1L15 8L1 15"/></marker>
+          </defs>
+          <rect class="box-ghost" x="10" y="10" width="700" height="310" rx="16"/>
+          <text x="30" y="38" class="t-small t-db">package WanderfitKit</text>
 
-package enum MapOutput { // shared in package
-    case openPaywall
-    case showWalk(String)
-}
-</code></pre>
-        <p class="caption"><b style="color: var(--c-wait)">internal</b> is the default. <b style="color: var(--c-app)">package</b> opens it to sibling modules in <code>WanderfitKit</code>.</p>
-      </div>
-      <div class="col">
-        <p class="code-title">module AppMain (in WanderfitKit)</p>
-<pre><code class="swift" data-trim>
-import MapFeature
+          <rect class="box box-app" x="30" y="56" width="310" height="244" rx="12"/>
+          <text x="46" y="88" class="t-strong">module MapFeature</text>
+          <rect class="box box-wait" x="46" y="108" width="278" height="76" rx="10"/>
+          <text x="185" y="140" class="t-mono t-mid">class MapModel</text>
+          <text x="185" y="166" class="t-small t-mid t-wait">no keyword = internal: MapFeature only</text>
+          <rect class="box" x="46" y="204" width="278" height="76" rx="10"/>
+          <text x="185" y="236" class="t-mono t-mid"><tspan class="t-app">package</tspan> enum MapOutput</text>
+          <text x="185" y="262" class="t-small t-mid t-app">every module in WanderfitKit</text>
 
-let out: MapOutput = .openPaywall  // ✅ OK
-// let vm = MapViewModel()         // ❌ internal
-</code></pre>
-      </div>
+          <rect class="box box-req" x="500" y="56" width="190" height="244" rx="12"/>
+          <text x="516" y="88" class="t-strong">module AppMain</text>
+          <text x="516" y="112" class="t-small t-muted">same package</text>
+
+          <path class="wire wire-err" d="M500 146H326"/>
+          <text x="413" y="134" class="t-small t-err t-mid">❌ internal</text>
+          <path class="wire wire-ok" d="M500 242H325" marker-end="url(#ip-ok)"/>
+          <text x="413" y="230" class="t-small t-ok t-mid">✅ package</text>
+
+          <rect class="box" x="770" y="140" width="220" height="100" rx="12"/>
+          <text x="880" y="176" class="t-strong t-mid">Wanderfit app</text>
+          <text x="880" y="202" class="t-small t-muted t-mid">App/ · outside the package</text>
+          <path class="wire wire-err" d="M770 190H712"/>
+          <text x="880" y="270" class="t-small t-err t-mid">❌ can't see MapOutput</text>
+        </svg>
+      </figure>
+      <ul class="points is-sub is-one">
+        <li><b style="color: var(--c-wait)">internal</b> stays in its module. <b style="color: var(--c-app)">package</b> reaches every module in <code>WanderfitKit</code>, and <b style="color: var(--c-error)">stops at the package wall</b>.</li>
+      </ul>
     </div>
   </div>
   <aside class="notes">
     <h4>Dàn ý</h4>
     <ul>
       <li>⏱ 1 phút</li>
-      <li><code>internal</code> là mặc định; file khác trong <code>MapFeature</code> dùng được, <code>AppMain</code> thì không</li>
-      <li><code>package</code>: mọi module cùng package <code>WanderfitKit</code> dùng được, bên ngoài package không thấy</li>
-      <li>Tóm tắt: <code>internal</code> = 1 module; <code>package</code> = các module cùng package; <code>public</code> = cả bên ngoài package</li>
+      <li>Khung đứt nét = package <code>WanderfitKit</code>; bên trong có 2 module: <code>MapFeature</code>, <code>AppMain</code></li>
+      <li><code>MapModel</code> (cam): không ghi gì = <code>internal</code>; <code>AppMain</code> gọi là lỗi</li>
+      <li><code>MapOutput</code> (xanh ngọc): <code>package enum</code>; <code>AppMain</code> dùng được</li>
+      <li>App Wanderfit nằm ngoài package → không thấy <code>MapOutput</code>; muốn thấy phải <code>public</code></li>
+      <li>Tóm tắt: <code>internal</code> = 1 module; <code>package</code> = cả package; <code>public</code> = cả bên ngoài</li>
     </ul>
     <h4>Full note</h4>
-    <p><code>internal</code> là mức mặc định: <code>MapViewModel</code> chỉ dùng được bên trong <code>MapFeature</code>, <code>AppMain</code> không thấy.</p>
-    <p><code>package</code> (có từ Swift 5.9) rất hữu ích trong <code>WanderfitKit</code>: <code>MapOutput</code> là enum keo nối giữa <code>MapFeature</code> và <code>AppMain</code>. Nhờ gắn <code>package</code>, <code>AppMain</code> switch được trên nó dù khác module, nhưng bên ngoài <code>WanderfitKit</code> không bị lộ ra thành <code>public</code>.</p>
+    <p>Khung đứt nét là package <code>WanderfitKit</code>, trong đó có nhiều module, ở đây vẽ hai: <code>MapFeature</code> và <code>AppMain</code>.</p>
+    <p>Trong <code>MapFeature</code>, <code>MapModel</code> không ghi gì nên là <code>internal</code>: chỉ code trong <code>MapFeature</code> dùng được, <code>AppMain</code> gọi là lỗi compile. Còn <code>MapOutput</code> được gắn <code>package</code> (có từ Swift 5.9): mọi module trong <code>WanderfitKit</code> đều dùng được, nên <code>AppMain</code> dùng được nó.</p>
+    <p>Nhưng target app Wanderfit, folder <code>App/</code>, nằm ngoài package, nên không thấy <code>MapOutput</code>. Đó là điểm hay của <code>package</code>: các module bên trong nói chuyện được với nhau mà không phải mở ra thành <code>public</code> cho cả thế giới.</p>
   </aside>
 </section>
 
